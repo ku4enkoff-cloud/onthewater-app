@@ -13,8 +13,8 @@ async function run() {
         const { rowCount } = await client.query(`
             UPDATE boats b
             SET
-                rating = COALESCE((SELECT ROUND(AVG(r.rating)::numeric, 2) FROM reviews r WHERE r.boat_id = b.id AND r.status = 'approved' AND COALESCE(r.spam, false) = false), 0),
-                reviews_count = COALESCE((SELECT COUNT(*)::int FROM reviews r WHERE r.boat_id = b.id AND r.status = 'approved' AND COALESCE(r.spam, false) = false), 0)
+                rating = COALESCE((SELECT ROUND(AVG(r.rating)::numeric, 2) FROM reviews r WHERE r.boat_id = b.id AND r.status = 'approved' AND COALESCE(r.spam, false) = false AND (r.user_id IS NULL OR r.user_id IS DISTINCT FROM b.owner_id)), 0),
+                reviews_count = COALESCE((SELECT COUNT(*)::int FROM reviews r WHERE r.boat_id = b.id AND r.status = 'approved' AND COALESCE(r.spam, false) = false AND (r.user_id IS NULL OR r.user_id IS DISTINCT FROM b.owner_id)), 0)
         `);
         console.log('Обновлено катеров:', rowCount);
     } finally {

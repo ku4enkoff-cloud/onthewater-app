@@ -16,7 +16,7 @@ export function useHomePageSeo(heroImageUrl) {
 
     const title = 'Аренда катеров и яхт для отдыха на воде | ONTHEWATER'
     const description =
-      'Найдите и забронируйте катер или яхту в России: с капитаном или без, популярные направления, прозрачные цены. Бронирование в приложении ONTHEWATER.'
+      'Найдите катер или яхту в Москве и области: с капитаном или без, цена и слоты сразу. Заявка на сайте, расчёт напрямую с владельцем.'
 
     const ogImage =
       heroImageUrl &&
@@ -40,8 +40,11 @@ export function useHomePageSeo(heroImageUrl) {
           '@type': 'ContactPoint',
           contactType: 'customer service',
           email: 'hello@onthewater.ru',
+          telephone: '+7-925-515-04-00',
           availableLanguage: ['Russian'],
         },
+        taxID: '773473860121',
+        identifier: '324774600265020',
       },
       {
         '@type': 'WebSite',

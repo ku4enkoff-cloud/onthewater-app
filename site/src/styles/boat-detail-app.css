@@ -30,6 +30,43 @@
   padding-bottom: calc(92px + env(safe-area-inset-bottom, 0px));
 }
 
+.bd-appTopBar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: calc(8px + env(safe-area-inset-top, 0px)) 12px 8px;
+  background: #fff;
+  border-bottom: 1px solid var(--bd-line);
+  position: sticky;
+  top: 0;
+  z-index: 6;
+}
+
+.bd-appTopBar__back {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  border: 0;
+  background: transparent;
+  color: var(--bd-navy);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  padding: 6px 4px;
+  cursor: pointer;
+}
+
+.bd-appTopBar__title {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--bd-navy);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .bd-appGallery {
   position: relative;
   height: 300px;

@@ -8,7 +8,7 @@ import { useNoIndexSeo } from '../../seo/useNoIndexSeo'
 import UnauthorizedCard from '../components/UnauthorizedCard.jsx'
 
 const STATUS = {
-  pending_payment: { label: 'Ожидает оплаты', color: '#6b7280' },
+  pending_payment: { label: 'Ожидает подтверждения', color: '#6b7280' },
   pending: { label: 'На рассмотрении', color: '#FF9800' },
   confirmed: { label: 'Подтверждено', color: '#10b981' },
   active: { label: 'Активно', color: '#1b365d' },

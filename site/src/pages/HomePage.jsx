@@ -6,7 +6,8 @@ import PopularBoats from '../components/PopularBoats.jsx'
 import HomeCategoriesSection from '../components/HomeCategoriesSection.jsx'
 import { useHomePageSeo } from '../seo/useHomePageSeo.js'
 import { fetchDestinations } from '../api/destinations.js'
-import { LOCATION_OPTIONS, readNearestCityFromStorage } from '../boatSearchUtils.js'
+import { fetchLiveLocationNames } from '../api/boats.js'
+import { readNearestCityFromStorage } from '../boatSearchUtils.js'
 import heroImg from '../assets/hero-aerial-boat.webp'
 import appPhoneList from '../assets/app-phone-list.webp'
 import appPhoneMap from '../assets/app-phone-map.webp'
@@ -23,8 +24,8 @@ const HOW_STEPS = [
   },
   {
     num: '02',
-    title: 'Забронируйте',
-    text: 'Выберите дату и время, оплатите онлайн и получите подтверждение.',
+    title: 'Отправьте заявку',
+    text: 'Выберите дату и время и отправьте запрос владельцу. Оплаты на сайте нет.',
   },
   {
     num: '03',
@@ -147,18 +148,19 @@ export default function HomePage() {
     let cancelled = false
     ;(async () => {
       try {
-        const rows = await fetchDestinations()
-        const apiCities = rows.map((d) => String(d?.name || '').trim()).filter(Boolean)
-        const fallbackCities = LOCATION_OPTIONS.map((o) => String(o?.value || '').trim()).filter(
-          (v) => v && v !== '__all',
-        )
-        const uniq = [...new Set([...apiCities, ...fallbackCities])]
-        if (!cancelled) setKnownCities(uniq)
+        const [rows, liveNames] = await Promise.all([
+          fetchDestinations(),
+          fetchLiveLocationNames().catch(() => []),
+        ])
+        const liveSet = new Set(liveNames.map((n) => n.toLowerCase()))
+        const apiCities = rows
+          .map((d) => String(d?.name || '').trim())
+          .filter(Boolean)
+          .filter((name) => liveSet.size === 0 || liveSet.has(name.toLowerCase()))
+        const merged = [...new Set([...apiCities, ...liveNames])]
+        if (!cancelled) setKnownCities(merged.length ? merged : ['Москва', 'Московская область'])
       } catch {
-        const fallbackCities = LOCATION_OPTIONS.map((o) => String(o?.value || '').trim()).filter(
-          (v) => v && v !== '__all',
-        )
-        if (!cancelled) setKnownCities([...new Set(fallbackCities)])
+        if (!cancelled) setKnownCities(['Москва', 'Московская область'])
       }
     })()
     return () => {
@@ -209,19 +211,20 @@ export default function HomePage() {
   useEffect(() => {
     const onNearest = (e) => {
       const city = e.detail?.city
-      if (!city || !LOCATION_OPTIONS.some((o) => o.value === city)) return
+      if (!city) return
+      if (knownCities.length && !knownCities.includes(city)) return
       if (userEditedCityRef.current) return
       setCityQuery(city)
     }
     window.addEventListener('boatrent:nearest-city', onNearest)
     return () => window.removeEventListener('boatrent:nearest-city', onNearest)
-  }, [])
+  }, [knownCities])
 
   const cityOptions = useMemo(() => {
     const base =
       knownCities.length > 0
         ? knownCities
-        : LOCATION_OPTIONS.map((o) => o.value).filter((v) => v && v !== '__all')
+        : ['Москва', 'Московская область']
     const q = cityFilter.trim().toLowerCase()
     if (!q) return base
     return base.filter(
@@ -253,10 +256,10 @@ export default function HomePage() {
         </div>
         <div className="pm-container pm-hero__grid">
           <div className="pm-hero__copy">
-            <h1 className="pm-hero__title">ONTHEWATER</h1>
-            <p className="pm-hero__subtitle">Аренда катеров</p>
+            <p className="pm-hero__subtitle">ONTHEWATER</p>
+            <h1 className="pm-hero__title">Аренда катеров</h1>
             <p className="pm-hero__lead">
-              Точные маршруты, чистая вода и умное бронирование. Найдите катер с капитаном или без — цена видна сразу.
+              Найдите катер с капитаном или без — цена и слоты видны сразу. Заявка на сайте, расчёт напрямую с владельцем.
             </p>
 
             <form

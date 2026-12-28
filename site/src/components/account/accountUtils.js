@@ -1,6 +1,6 @@
 export const STATUS_LABELS = {
   pending: 'На рассмотрении',
-  pending_payment: 'Ожидает оплаты',
+  pending_payment: 'Ожидает подтверждения',
   confirmed: 'Подтверждено',
   completed: 'Завершено',
   cancelled: 'Отменено',

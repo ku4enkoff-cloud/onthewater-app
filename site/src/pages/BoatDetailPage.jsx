@@ -31,6 +31,12 @@ import { createBooking } from '../api/bookings'
 import { useBoatDetailPageSeo } from '../seo/useBoatDetailPageSeo.js'
 import { useNoIndexSeo } from '../seo/useNoIndexSeo.js'
 import { useFavorites } from '../context/FavoritesContext.jsx'
+import {
+  filterPublicReviews,
+  hasPublicRating,
+  paymentPolicyForDisplay,
+  sanitizeBoatRules,
+} from '../lib/boatTrust.js'
 import { useIsMobileApp } from '../hooks/useIsMobileApp.js'
 import { createChat } from '../api/chats.js'
 import '../styles/boat-detail-c06.css'
@@ -220,7 +226,7 @@ export default function BoatDetailPage() {
         return
       }
       setBoat(b)
-      setReviews(rev)
+      setReviews(filterPublicReviews(rev, b))
       setPhotoIndex(0)
       setAmenitiesExpanded(false)
       setBookingTiersExpanded(false)
@@ -561,10 +567,13 @@ export default function BoatDetailPage() {
     const items = []
     const c = String(boat.cancellation_policy || '').trim()
     if (c) items.push({ id: 'cancellation', title: 'Отмена бронирования', body: c })
-    const r = String(boat.rules || '').trim()
+    const r = sanitizeBoatRules(boat.rules, boat)
     if (r) items.push({ id: 'rules', title: 'Правила', body: r })
-    const p = String(boat.payment_policy || '').trim()
-    if (p) items.push({ id: 'payment', title: 'Оплата', body: p })
+    items.push({
+      id: 'payment',
+      title: 'Оплата',
+      body: paymentPolicyForDisplay(boat.payment_policy),
+    })
     return items
   }, [boat])
 
@@ -699,6 +708,18 @@ export default function BoatDetailPage() {
                   loading="eager"
                   decoding="async"
                 />
+                <div className="bd-c06Gallery__heroMeta">
+                  <h1 className="bd-c06Gallery__heroTitle" itemProp="name">
+                    {title}
+                  </h1>
+                  <p className="bd-c06Gallery__heroFacts">
+                    {getMinDurationPrice(boat) != null
+                      ? `от ${formatPriceRu(getMinDurationPrice(boat))} ₽`
+                      : 'Цена по запросу'}
+                    {capacity !== '—' ? ` · до ${capacity} гостей` : ''}
+                    {boat.captain_included ? ' · с капитаном' : ''}
+                  </p>
+                </div>
                 {photos.length > 1 ? (
                   <div className="bd-c06Gallery__counter" aria-live="polite">
                     {photoIndex + 1} / {photos.length}
@@ -786,24 +807,20 @@ export default function BoatDetailPage() {
 
             <header className="bd-c06Hero">
               <div className="bd-c06Hero__row">
-                <h1 className="bd-c06Hero__title" itemProp="name">
-                  {title}
-                </h1>
-                {boat.rating != null ? (
+                <p className="bd-c06Hero__title">{title}</p>
+                {hasPublicRating(boat, reviewCount) ? (
                   <span className="bd-c06Hero__rating">
                     <span className="bd-c06Hero__star" aria-hidden>
                       ★
                     </span>
                     {Number(boat.rating).toFixed(1)}
-                    {reviewCount > 0 ? (
-                      <span className="bd-c06Hero__ratingMeta">
-                        ({reviewCount} {pluralizeReviews(reviewCount)})
-                      </span>
-                    ) : bookingsN > 0 ? (
-                      <span className="bd-c06Hero__ratingMeta">
-                        ({bookingsN} {pluralizeBookings(bookingsN)})
-                      </span>
-                    ) : null}
+                    <span className="bd-c06Hero__ratingMeta">
+                      ({reviewCount} {pluralizeReviews(reviewCount)})
+                    </span>
+                  </span>
+                ) : bookingsN > 0 ? (
+                  <span className="bd-c06Hero__ratingMeta">
+                    {bookingsN} {pluralizeBookings(bookingsN)}
                   </span>
                 ) : null}
               </div>
@@ -1055,12 +1072,10 @@ export default function BoatDetailPage() {
                 )}
                 <div>
                   <p className="bd-qaOwner__name">{boat.owner_name || 'Владелец'}</p>
-                  {boat.rating != null ? (
+                  {hasPublicRating(boat, reviewCount) ? (
                     <p className="bd-qaOwner__meta">
                       ★ {Number(boat.rating).toFixed(1)}
-                      {boat.reviews_count != null
-                        ? ` · ${boat.reviews_count} ${pluralizeReviews(boat.reviews_count)}`
-                        : null}
+                      {` · ${reviewCount} ${pluralizeReviews(reviewCount)}`}
                     </p>
                   ) : null}
                 </div>
@@ -1074,12 +1089,10 @@ export default function BoatDetailPage() {
           <details className="bd-qa__acc" open>
             <summary>
               Отзывы
-              {boat.reviews_count != null
-                ? ` (${boat.reviews_count} ${pluralizeReviews(boat.reviews_count)})`
-                : ''}
+              {reviewCount > 0 ? ` (${reviewCount} ${pluralizeReviews(reviewCount)})` : ''}
             </summary>
             <div className="bd-qa__body">
-              {boat.rating != null ? (
+              {hasPublicRating(boat, reviewCount) ? (
                 <p className="bd-qaReviews__summary">
                   <span aria-hidden>★</span>
                   <strong>{Number(boat.rating).toFixed(1)}</strong>

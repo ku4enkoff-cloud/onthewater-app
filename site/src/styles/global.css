@@ -7473,6 +7473,64 @@ a.lp-boatCard:hover .lp-boatImg {
   }
 }
 
+.faq-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.faq-list__item {
+  border: 1px solid var(--legal-line);
+  padding: 4px 16px 4px;
+}
+
+.faq-list__item summary {
+  cursor: pointer;
+  font-size: 15px;
+  font-weight: 700;
+  padding: 12px 0;
+  list-style: none;
+}
+
+.faq-list__item summary::-webkit-details-marker {
+  display: none;
+}
+
+.faq-list__item p {
+  margin: 0 0 14px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--legal-muted);
+}
+
+.bs-emptyHint {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 8px 0 16px;
+}
+
+.bs-emptyHint__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.bs-emptyHint__links a,
+.bs-emptyHint__links button {
+  appearance: none;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  color: #1b365d;
+  background: #f3f6fa;
+  border: 1px solid #e5e7eb;
+  padding: 8px 12px;
+  cursor: pointer;
+  text-decoration: none;
+}
+
 .about-page {
   --about-ink: #0a0a0a;
   --about-muted: #6b7280;

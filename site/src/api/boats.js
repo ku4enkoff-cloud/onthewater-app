@@ -41,6 +41,31 @@ export async function fetchBoatsSearch(params) {
   return fetchBoatsJson(boatsUrl({ lat, lng, radius }))
 }
 
+async function fetchNameList(path, field) {
+  const base = API_BASE || ''
+  const res = await fetch(`${base}${path}`, { credentials: 'omit' })
+  if (!res.ok) return []
+  const data = await res.json()
+  if (!Array.isArray(data)) return []
+  return data
+    .map((row) => String(row?.[field] || row || '').trim())
+    .filter(Boolean)
+}
+
+export async function fetchBoatCities() {
+  return fetchNameList('/boats/cities', 'city')
+}
+
+export async function fetchBoatRegions() {
+  return fetchNameList('/boats/regions', 'region')
+}
+
+/** Города и регионы, где сейчас есть активные суда. */
+export async function fetchLiveLocationNames() {
+  const [cities, regions] = await Promise.all([fetchBoatCities(), fetchBoatRegions()])
+  return [...new Set([...cities, ...regions])]
+}
+
 export async function fetchBoatTypes() {
   const base = API_BASE || ''
   const res = await fetch(`${base}/boat-types`, { credentials: 'omit' })

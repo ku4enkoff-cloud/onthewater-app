@@ -11,9 +11,9 @@ export function useAboutPageSeo() {
   useEffect(() => {
     const origin = getPublicSiteOrigin()
     const canonicalUrl = `${origin}/about`
-    const title = 'О нас — ONTHEWATER | Аренда катеров и яхт онлайн'
+    const title = 'О нас — ONTHEWATER | Аренда катеров и яхт'
     const description =
-      'ONTHEWATER — сервис аренды катеров и яхт в России: поиск на карте, онлайн-бронирование и мобильное приложение. Узнайте, как мы помогаем отдыхать на воде.'
+      'ONTHEWATER — витрина аренды катеров и яхт: поиск на карте, заявка владельцу и расчёт напрямую. Без оплаты на сайте.'
 
     const revertDoc = applyDocumentSeo({
       title,
@@ -22,7 +22,7 @@ export function useAboutPageSeo() {
       ogImage: `${origin}/og-default.webp`,
       ogImageAlt: 'ONTHEWATER — аренда катеров и яхт',
       keywords:
-        'о нас ONTHEWATER, аренда катеров Россия, сервис аренды яхт, приложение аренды катеров, бронирование катера онлайн',
+        'о нас ONTHEWATER, аренда катеров Россия, сервис аренды яхт, заявка на катер, расчёт с владельцем',
     })
 
     const revertLd = buildJsonLd(JSON_LD_ID, {

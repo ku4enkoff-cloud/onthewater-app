@@ -4,6 +4,16 @@ import {
   CLIENT_ANDROID_PLAY_URL,
   CLIENT_IOS_APP_STORE_URL,
 } from '../constants/appStores'
+import {
+  SITE_EMAIL,
+  SITE_INN,
+  SITE_MAILTO,
+  SITE_OGRNIP,
+  SITE_OPERATOR,
+  SITE_PHONE,
+  SITE_PHONE_TEL,
+  SITE_TELEGRAM_URL,
+} from '../constants/siteContacts'
 import googlePlayIcon from '../assets/stores/google-play-icon.webp'
 import '../styles/precision-home.css'
 
@@ -17,9 +27,10 @@ export default function AboutPage() {
           <p className="about-page__eyebrow">ONTHEWATER</p>
           <h1 className="about-page__title">О сервисе аренды катеров и яхт</h1>
           <p className="about-page__lead">
-            ONTHEWATER помогает найти водную технику рядом с вами, сравнить условия и забронировать
-            выход на воду без лишних звонков и переписок. Мы соединяем гостей и владельцев катеров
-            в одном сервисе — на сайте и в мобильном приложении.
+            ONTHEWATER помогает найти водную технику рядом с вами, сравнить условия и отправить
+            заявку владельцу без лишних звонков. Мы соединяем гостей и владельцев катеров
+            в одном сервисе — на сайте и в мобильном приложении. Оплаты на сайте и в приложении нет:
+            расчёт за прогулку — напрямую с владельцем.
           </p>
           <div className="about-page__actions">
             <Link to="/boats" className="about-page__cta">
@@ -49,7 +60,7 @@ export default function AboutPage() {
 
         <section className="about-page__section" aria-labelledby="about-guests">
           <h2 id="about-guests" className="about-page__h2">
-            Для гостей: аренда катера онлайн
+            Для гостей: поиск и заявка
           </h2>
           <p>
             Ищите суда на карте и в каталоге, фильтруйте по городу, дате, числу гостей и длительности
@@ -58,7 +69,7 @@ export default function AboutPage() {
           </p>
           <ul className="about-page__list">
             <li>Поиск катеров и яхт по городу и на карте рядом с вами</li>
-            <li>Онлайн-заявка на бронирование с выбором даты, времени и длительности</li>
+            <li>Заявка на бронирование с выбором даты, времени и длительности — без оплаты на сайте</li>
             <li>Избранное, чат с владельцем и статус заявки в личном кабинете</li>
             <li>Мобильное приложение ONTHEWATER для iOS и Android</li>
           </ul>
@@ -154,7 +165,7 @@ export default function AboutPage() {
               регионе.
             </li>
             <li>
-              <strong>Сайт и приложение.</strong> Один сервис: бронируйте с компьютера или телефона.
+              <strong>Сайт и приложение.</strong> Один сервис: заявку можно отправить с компьютера или телефона.
             </li>
             <li>
               <strong>Прямой контакт.</strong> Чат с владельцем помогает согласовать маршрут,
@@ -168,10 +179,16 @@ export default function AboutPage() {
             Контакты и документы
           </h2>
           <p>
-            Вопросы по сервису: <a href="mailto:hello@onthewater.ru">hello@onthewater.ru</a>.
-            Юридические условия опубликованы в разделах{' '}
+            Оператор сервиса — {SITE_OPERATOR}, ИНН {SITE_INN}, ОГРНИП {SITE_OGRNIP}.
+            Телефон: <a href={SITE_PHONE_TEL}>{SITE_PHONE}</a>, почта:{' '}
+            <a href={SITE_MAILTO}>{SITE_EMAIL}</a>, Telegram{' '}
+            <a href={SITE_TELEGRAM_URL} target="_blank" rel="noopener noreferrer">
+              @onthewater_support
+            </a>
+            . Юридические условия — в разделах{' '}
             <Link to="/terms">Условия использования</Link> и{' '}
-            <Link to="/privacy">Политика конфиденциальности</Link>.
+            <Link to="/privacy">Политика конфиденциальности</Link>. Ответы на частые вопросы — на
+            странице <Link to="/faq">FAQ</Link>.
           </p>
           <p>
             ONTHEWATER развивает аренду водной техники в России — чтобы выход на воду планировался

@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
-import { ChevronRight, FileText, Mail, Send, Shield } from 'lucide-react'
+import { ChevronRight, FileText, Mail, Phone, Send, Shield } from 'lucide-react'
+import { SITE_PHONE, SITE_PHONE_TEL } from '../../constants/siteContacts.js'
 
 const FAQ = [
   {
@@ -14,6 +15,10 @@ const FAQ = [
     q: 'Где точный адрес причала?',
     a: 'Адрес и детали встречи владелец сообщает после подтверждения бронирования.',
   },
+  {
+    q: 'Нужно ли платить на сайте?',
+    a: 'Нет. ONTHEWATER не принимает оплату. Расчёт за прогулку — напрямую с владельцем.',
+  },
 ]
 
 export default function AccountHelp() {
@@ -24,6 +29,14 @@ export default function AccountHelp() {
       </h1>
 
       <div className="acc-helpGrid">
+        <a className="acc-helpCard" href={SITE_PHONE_TEL}>
+          <Phone size={20} strokeWidth={1.6} aria-hidden />
+          <span>
+            <strong>Телефон</strong>
+            <span>{SITE_PHONE}</span>
+          </span>
+          <ChevronRight size={18} className="acc-helpCard__chev" aria-hidden />
+        </a>
         <a className="acc-helpCard" href="https://t.me/onthewater_support" target="_blank" rel="noopener noreferrer">
           <Send size={20} strokeWidth={1.6} aria-hidden />
           <span>

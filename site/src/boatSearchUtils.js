@@ -26,6 +26,13 @@ export const LOCATION_OPTIONS = [
   { value: '__all', label: 'Все регионы' },
 ]
 
+/** Города с живыми объявлениями — запасной список, пока API не ответил. */
+export const LIVE_LOCATION_FALLBACK = [
+  { value: '__all', label: 'Все регионы' },
+  { value: 'Москва', label: 'Москва' },
+  { value: 'Московская область', label: 'Московская область' },
+]
+
 /** localStorage: последний город по геолокации (значение из LOCATION_OPTIONS). */
 export const NEAREST_CITY_STORAGE_KEY = 'boatrent_nearest_city'
 

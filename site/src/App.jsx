@@ -16,6 +16,7 @@ import { useIsMobileApp } from './hooks/useIsMobileApp.js'
 import MobileAppShell from './mobile/MobileAppShell.jsx'
 import MobileHomeScreen from './mobile/screens/MobileHomeScreen.jsx'
 import DesktopTabRedirect from './mobile/screens/DesktopTabRedirect.jsx'
+import CookieBanner from './components/CookieBanner.jsx'
 
 // Страницы-входы из поиска не делать lazy: createRoot перерисовывает пререндер, и пока грузится чанк, контент пропадает.
 const LoginPage = lazy(() => import('./pages/LoginPage.jsx'))
@@ -23,6 +24,7 @@ const RegisterPage = lazy(() => import('./pages/RegisterPage.jsx'))
 const AccountPage = lazy(() => import('./pages/AccountPage.jsx'))
 const LegalDocumentPage = lazy(() => import('./pages/LegalDocumentPage.jsx'))
 const SitemapPage = lazy(() => import('./pages/SitemapPage.jsx'))
+const FaqPage = lazy(() => import('./pages/FaqPage.jsx'))
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage.jsx'))
 const MobileFavoritesScreen = lazy(() => import('./mobile/screens/MobileFavoritesScreen.jsx'))
 const MobileBookingsScreen = lazy(() => import('./mobile/screens/MobileBookingsScreen.jsx'))
@@ -145,6 +147,7 @@ export default function App() {
     <>
       <ScrollToTopOnRouteChange />
       <YandexMetrikaSpa />
+      <CookieBanner />
       <GeolocationOnAllowedRoutes />
       <Routes>
         <Route element={<AppLayout />}>
@@ -155,6 +158,7 @@ export default function App() {
           <Route path="/about" element={<AboutPage />} />
           <Route path="/privacy" element={<PrivacyPage />} />
           <Route path="/terms" element={<TermsPage />} />
+          <Route path="/faq" element={<FaqPage />} />
           <Route path="/sitemap" element={<SitemapPage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />

@@ -148,7 +148,7 @@ router.get('/', async (req, res, next) => {
             query = `SELECT * FROM boats WHERE status = 'active' AND lat IS NOT NULL AND lng IS NOT NULL AND (|/ ((lat - $1)^2 + (lng - $2)^2)) * 111 <= $3 ORDER BY id`;
             params = [latF, lngF, rad];
         } else {
-            query = `SELECT * FROM boats WHERE status = 'approved' ORDER BY id`;
+            query = `SELECT * FROM boats WHERE status = 'active' ORDER BY COALESCE(bookings_count, 0) DESC, id`;
             params = [];
         }
 
@@ -256,7 +256,13 @@ router.get('/:id/reviews', async (req, res, next) => {
     try {
         const id = parseInt(req.params.id, 10);
         const { rows } = await pool.query(
-            `SELECT * FROM reviews WHERE boat_id = $1 AND (status = 'approved' OR status IS NULL) AND COALESCE(spam,false) = false ORDER BY created_at DESC`,
+            `SELECT r.* FROM reviews r
+             JOIN boats b ON b.id = r.boat_id
+             WHERE r.boat_id = $1
+               AND (r.status = 'approved' OR r.status IS NULL)
+               AND COALESCE(r.spam, false) = false
+               AND (r.user_id IS NULL OR r.user_id IS DISTINCT FROM b.owner_id)
+             ORDER BY r.created_at DESC`,
             [id]
         );
         res.json(rows);
@@ -282,8 +288,11 @@ router.post('/:id/reviews', authenticate, async (req, res, next) => {
 
         const userDisplayName = [req.user.name, req.user.first_name, req.user.last_name].filter(Boolean).join(' ').trim() || 'Гость';
 
-        const { rows: boatRows } = await pool.query('SELECT id FROM boats WHERE id = $1', [boatId]);
+        const { rows: boatRows } = await pool.query('SELECT id, owner_id FROM boats WHERE id = $1', [boatId]);
         if (boatRows.length === 0) return res.status(404).json({ error: 'Катер не найден' });
+        if (Number(boatRows[0].owner_id) === userId) {
+            return res.status(400).json({ error: 'Нельзя оставить отзыв на своё судно' });
+        }
 
         const { rows: existing } = await pool.query(
             'SELECT id, status FROM reviews WHERE boat_id = $1 AND user_id = $2',

@@ -1,20 +1,20 @@
-import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import googlePlayIcon from '../assets/stores/google-play-icon.webp'
 import { CLIENT_ANDROID_PLAY_URL, CLIENT_IOS_APP_STORE_URL } from '../constants/appStores'
+import {
+  PLATFORM_PAYMENT_NOTE,
+  SITE_EMAIL,
+  SITE_INN,
+  SITE_MAILTO,
+  SITE_OGRNIP,
+  SITE_OPERATOR,
+  SITE_PHONE,
+  SITE_PHONE_TEL,
+  SITE_TELEGRAM_URL,
+} from '../constants/siteContacts'
 import '../styles/site-footer.css'
 
 export default function SiteFooter() {
-  const [newsletterEmail, setNewsletterEmail] = useState('')
-  const [newsletterDone, setNewsletterDone] = useState(false)
-
-  const onNewsletter = (e) => {
-    e.preventDefault()
-    if (!newsletterEmail.trim()) return
-    setNewsletterDone(true)
-    setNewsletterEmail('')
-  }
-
   return (
     <footer className="pm-footer" id="contact">
       <div className="pm-footer__inner">
@@ -24,17 +24,12 @@ export default function SiteFooter() {
             <p className="pm-footer__brandTag">
               Аренда катеров по России.
               <br />
-              Точность. Свет. Технологии.
+              Заявка на сайте, расчёт с владельцем.
             </p>
             <div className="pm-footer__social" aria-label="Соцсети">
-              <a href="https://t.me/onthewater_support" target="_blank" rel="noopener noreferrer" aria-label="Telegram">
+              <a href={SITE_TELEGRAM_URL} target="_blank" rel="noopener noreferrer" aria-label="Telegram">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
                   <path d="M9.5 15.5 9 19l3-2 6.5 4.5L22 4 2 12.5l5.5 1.7L17 8l-7.5 7.5z" />
-                </svg>
-              </a>
-              <a href="https://vk.com/" target="_blank" rel="noopener noreferrer" aria-label="VK">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
-                  <path d="M3 7h2.2c.2 4 1.8 6.2 3.2 6.9V7h2.1v4.2c1.4-.2 2.9-2.2 3.4-4.2H16c-.5 2.4-2 4.3-3.2 5.1C14.1 13.8 16 16 18.8 17H16c-1.8-1.3-3.1-3-3.6-4v4H10.3V13C8.6 14.8 6 16.5 3.2 17H3c1.8-1.2 3.7-4.2 3.9-8.2H3V7z" />
                 </svg>
               </a>
             </div>
@@ -102,6 +97,9 @@ export default function SiteFooter() {
             <p className="pm-footer__colTitle">Поддержка</p>
             <ul className="pm-footer__links">
               <li>
+                <Link to="/faq">Вопросы и ответы</Link>
+              </li>
+              <li>
                 <Link to="/terms">Условия</Link>
               </li>
               <li>
@@ -122,36 +120,21 @@ export default function SiteFooter() {
           <div>
             <p className="pm-footer__colTitle">Контакты</p>
             <p className="pm-footer__contact">
-              <a href="mailto:hello@onthewater.ru">hello@onthewater.ru</a>
+              <a href={SITE_PHONE_TEL}>{SITE_PHONE}</a>
             </p>
+            <p className="pm-footer__contact">
+              <a href={SITE_MAILTO}>{SITE_EMAIL}</a>
+            </p>
+            <p className="pm-footer__contact">
+              <a href={SITE_TELEGRAM_URL} target="_blank" rel="noopener noreferrer">
+                Telegram-поддержка
+              </a>
+            </p>
+            <p className="pm-footer__contact">{SITE_OPERATOR}</p>
+            <p className="pm-footer__contact">ИНН {SITE_INN}</p>
+            <p className="pm-footer__contact">ОГРНИП {SITE_OGRNIP}</p>
             <p className="pm-footer__contact">Россия</p>
-          </div>
-
-          <div>
-            <p className="pm-footer__colTitle">Рассылка</p>
-            <p className="pm-footer__newsLead">Новости сервиса и предложения на выходные.</p>
-            {newsletterDone ? (
-              <p className="pm-footer__newsLead pm-footer__newsLead--ok">Спасибо! Мы свяжемся с вами.</p>
-            ) : (
-              <form className="pm-footer__form" onSubmit={onNewsletter}>
-                <label className="pm-footer__srOnly" htmlFor="pm-news-email">
-                  E-mail
-                </label>
-                <input
-                  id="pm-news-email"
-                  type="email"
-                  placeholder="Ваш e-mail"
-                  value={newsletterEmail}
-                  onChange={(e) => setNewsletterEmail(e.target.value)}
-                  required
-                />
-                <button type="submit" aria-label="Подписаться">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden>
-                    <path d="M4 12h12M12 6l6 6-6 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-                  </svg>
-                </button>
-              </form>
-            )}
+            <p className="pm-footer__newsLead">{PLATFORM_PAYMENT_NOTE}</p>
           </div>
         </div>
 
@@ -160,6 +143,7 @@ export default function SiteFooter() {
           <div className="pm-footer__legal">
             <Link to="/privacy">Политика конфиденциальности</Link>
             <Link to="/terms">Пользовательское соглашение</Link>
+            <Link to="/faq">FAQ</Link>
           </div>
         </div>
       </div>

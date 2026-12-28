@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useIsMobileApp } from '../hooks/useIsMobileApp.js'
-import { fetchBoatTypes, fetchBoatsSearch } from '../api/boats'
+import { fetchBoatTypes, fetchBoatsSearch, fetchLiveLocationNames } from '../api/boats'
+import { fetchDestinations } from '../api/destinations'
 import { YANDEX_MAPS_API_KEY, getPhotoUrl } from '../config'
 import {
   CITY_COORDS,
   DEFAULT_FILTERS,
   DEFAULT_MAP_CENTER,
-  LOCATION_OPTIONS,
+  LIVE_LOCATION_FALLBACK,
   computeBoatTypesFromList,
   computeDurationOptions,
   computeMaxPassengers,
@@ -91,7 +92,7 @@ function readInitialLocationKey() {
   } catch {
     /* ignore */
   }
-  return readNearestCityFromStorage() || 'Москва'
+  return readNearestCityFromStorage() || '__all'
 }
 
 function SearchBarPinIcon() {
@@ -206,12 +207,14 @@ function AppListIcon() {
 }
 
 function formatAppDateRu(iso) {
+  if (!iso) return 'Любая дата'
   const base = formatBookingDateRu(iso)
-  if (!base || base === 'Дата') return base
+  if (!base || base === 'Дата') return 'Любая дата'
   return /г\.?\s*$/.test(base) ? base : `${base} г.`
 }
 
 function weekdayLabelRu(iso) {
+  if (!iso) return 'Когда удобно'
   try {
     const d = new Date(`${iso}T12:00:00`)
     if (Number.isNaN(d.getTime())) return '1 день'
@@ -243,8 +246,9 @@ export default function BoatsSearchPage() {
   const [locationKey, setLocationKey] = useState(readInitialLocationKey)
   const [dateStr, setDateStr] = useState(() => {
     if (/^\d{4}-\d{2}-\d{2}$/.test(dateFromUrl)) return dateFromUrl
-    return todayISO()
+    return ''
   })
+  const [liveLocations, setLiveLocations] = useState(LIVE_LOCATION_FALLBACK)
   const [cityOpen, setCityOpen] = useState(false)
   const [dateOpen, setDateOpen] = useState(false)
   const [cityFilter, setCityFilter] = useState('')
@@ -272,6 +276,34 @@ export default function BoatsSearchPage() {
   useEffect(() => {
     if (openMapFromUrl && !window.matchMedia('(max-width: 768px)').matches) setMapVisible(true)
   }, [openMapFromUrl])
+
+  useEffect(() => {
+    let cancelled = false
+    ;(async () => {
+      try {
+        const [rows, liveNames] = await Promise.all([
+          fetchDestinations(),
+          fetchLiveLocationNames().catch(() => []),
+        ])
+        const names = [
+          ...new Set([
+            ...(Array.isArray(rows) ? rows : []).map((d) => String(d?.name || '').trim()),
+            ...liveNames,
+          ]),
+        ].filter(Boolean)
+        if (cancelled || names.length === 0) return
+        setLiveLocations([
+          { value: '__all', label: 'Все регионы' },
+          ...names.map((name) => ({ value: name, label: name })),
+        ])
+      } catch {
+        /* keep fallback */
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   const searchBarRef = useRef(null)
   const appChromeRef = useRef(null)
@@ -385,20 +417,21 @@ export default function BoatsSearchPage() {
     if (cityFromUrl) return
     const onNearest = (e) => {
       const city = e.detail?.city
-      if (city && LOCATION_OPTIONS.some((o) => o.value === city)) {
+      if (city && liveLocations.some((o) => o.value === city)) {
         setLocationKey(city)
       }
     }
     window.addEventListener('boatrent:nearest-city', onNearest)
     return () => window.removeEventListener('boatrent:nearest-city', onNearest)
-  }, [cityFromUrl])
+  }, [cityFromUrl, liveLocations])
 
   const locationSelectOptions = useMemo(() => {
-    if (locationKey && !LOCATION_OPTIONS.some((o) => o.value === locationKey)) {
-      return [{ value: locationKey, label: locationKey }, ...LOCATION_OPTIONS]
+    const base = liveLocations.length ? liveLocations : LIVE_LOCATION_FALLBACK
+    if (locationKey && !base.some((o) => o.value === locationKey)) {
+      return [{ value: locationKey, label: locationKey }, ...base]
     }
-    return LOCATION_OPTIONS
-  }, [locationKey])
+    return base
+  }, [locationKey, liveLocations])
 
   const cityPanelOptions = useMemo(() => {
     const q = cityFilter.trim().toLowerCase()
@@ -501,7 +534,7 @@ export default function BoatsSearchPage() {
   const displayLocation =
     locationKey === '__all'
       ? 'Все регионы'
-      : LOCATION_OPTIONS.find((o) => o.value === locationKey)?.label || locationKey
+      : locationSelectOptions.find((o) => o.value === locationKey)?.label || locationKey
 
   const appTitle =
     locationKey !== '__all'
@@ -714,7 +747,7 @@ export default function BoatsSearchPage() {
               <SearchBarCalendarIcon />
               <span className="bs-searchBar__stack">
                 <span className="bs-searchBar__primary">
-                  {formatBookingDateRu(dateStr).replace(/\s*г\.?\s*$/i, '')}
+                  {dateStr ? formatBookingDateRu(dateStr).replace(/\s*г\.?\s*$/i, '') : 'Любая дата'}
                 </span>
                 <span className="bs-searchBar__secondary">{weekdayLabelRu(dateStr)}</span>
               </span>
@@ -923,13 +956,29 @@ export default function BoatsSearchPage() {
               </div>
             )}
             {!loading && boatsInView.length === 0 ? (
-              <p className="bs-loading">
-                {allBoats.length > 0 && boatsOnDate.length === 0
-                  ? `На ${formatBookingDateDots(dateStr)} в списке нет катеров с выходом в этот день — выберите другую дату.`
-                  : boats.length > 0
-                    ? 'В видимой области карты нет катеров — подвиньте или отдалите карту.'
-                    : 'Ничего не найдено — измените фильтры или город.'}
-              </p>
+              <div className="bs-loading">
+                {allBoats.length > 0 && boatsOnDate.length === 0 ? (
+                  <p>
+                    На {formatBookingDateDots(dateStr)} в списке нет катеров с выходом в этот день —
+                    выберите другую дату или сбросьте фильтр даты.
+                  </p>
+                ) : boats.length > 0 ? (
+                  <p>В видимой области карты нет катеров — подвиньте или отдалите карту.</p>
+                ) : (
+                  <div className="bs-emptyHint">
+                    <p>
+                      {locationKey && locationKey !== '__all'
+                        ? `В городе «${displayLocation}» пока нет активных объявлений.`
+                        : 'Ничего не найдено — измените фильтры или город.'}
+                    </p>
+                    <div className="bs-emptyHint__links">
+                      <Link to="/boats?city=Москва">Москва</Link>
+                      <Link to="/boats?city=Московская%20область">Московская область</Link>
+                      <Link to="/boats">Все регионы</Link>
+                    </div>
+                  </div>
+                )}
+              </div>
             ) : null}
           </div>
         </aside>
@@ -1150,11 +1199,27 @@ export default function BoatsSearchPage() {
             {loading ? (
               <p className="bs-appEmpty">Загружаем катера…</p>
             ) : boats.length === 0 ? (
-              <p className="bs-appEmpty">
-                {allBoats.length > 0 && boatsOnDate.length === 0
-                  ? `На ${formatBookingDateDots(dateStr)} нет катеров с выходом в этот день — выберите другую дату.`
-                  : 'Ничего не найдено — измените фильтры или город.'}
-              </p>
+              <div className="bs-appEmpty">
+                {allBoats.length > 0 && boatsOnDate.length === 0 ? (
+                  <p>
+                    На {formatBookingDateDots(dateStr)} нет катеров с выходом в этот день — выберите другую
+                    дату.
+                  </p>
+                ) : (
+                  <div className="bs-emptyHint">
+                    <p>
+                      {locationKey && locationKey !== '__all'
+                        ? `В городе «${displayLocation}» пока нет активных объявлений.`
+                        : 'Ничего не найдено — измените фильтры или город.'}
+                    </p>
+                    <div className="bs-emptyHint__links">
+                      <Link to="/boats?city=Москва">Москва</Link>
+                      <Link to="/boats?city=Московская%20область">Московская область</Link>
+                      <Link to="/boats">Все регионы</Link>
+                    </div>
+                  </div>
+                )}
+              </div>
             ) : (
               <div className="bs-appGrid">
                 {boats.map((boat) => (

@@ -11,6 +11,8 @@ import {
   minDurationLabelForBoat,
 } from '../../boatUtils'
 import { formatDurationListLabel, getBoatAmenities, pluralizeBookings, pluralizeReviews } from '../../boatSearchUtils'
+import { PLATFORM_PAYMENT_NOTE } from '../../constants/siteContacts'
+import { hasPublicRating, paymentPolicyForDisplay, sanitizeBoatRules } from '../../lib/boatTrust'
 
 const WATER_SPORTS = ['Вейксерф', 'Вейкборд', 'Водные лыжи']
 const PLACEHOLDER = 'https://placehold.co/800x500/e8eef4/64748b?text=%D0%9A%D0%B0%D1%82%D0%B5%D1%80'
@@ -78,9 +80,9 @@ export default function MobileBoatDetail({
   const shownAmenities = featuresOpen ? amenities : amenities.slice(0, 6)
   const desc = String(boat.description || '').trim()
   const descShort = desc.length > 160 ? `${desc.slice(0, 160).trim()}…` : desc
-  const rules = String(boat.rules || '').trim()
+  const rules = sanitizeBoatRules(boat.rules, boat)
   const rulesShort = rules.length > 160 ? `${rules.slice(0, 160).trim()}…` : rules
-  const payment = String(boat.payment_policy || '').trim()
+  const payment = paymentPolicyForDisplay(boat.payment_policy)
   const cancellation = String(boat.cancellation_policy || '').trim()
   const location = [
     boat.location_country,
@@ -125,8 +127,23 @@ export default function MobileBoatDetail({
     if (next !== photoIndex) onPhotoIndex(next)
   }
 
+  const goBack = () => {
+    const idx = typeof window !== 'undefined' ? window.history.state?.idx : 0
+    if (Number(idx) > 0) navigate(-1)
+    else navigate('/boats')
+  }
+
+  const showRating = hasPublicRating(boat, reviewCount)
+
   return (
     <div className="bd-app">
+      <div className="bd-appTopBar">
+        <button type="button" className="bd-appTopBar__back" onClick={goBack}>
+          <ChevronLeft size={20} />
+          Назад
+        </button>
+        <span className="bd-appTopBar__title">{title}</span>
+      </div>
       <section className="bd-appGallery" aria-label="Фотографии катера">
         <div className="bd-appGallery__track" ref={trackRef} onScroll={onTrackScroll}>
           {slides.map((src, index) => (
@@ -143,7 +160,7 @@ export default function MobileBoatDetail({
         </div>
         <div className="bd-appGallery__shade" aria-hidden />
         <div className="bd-appGallery__nav">
-          <button type="button" className="bd-appGallery__btn" aria-label="Назад" onClick={() => navigate(-1)}>
+          <button type="button" className="bd-appGallery__btn" aria-label="Назад" onClick={goBack}>
             <ChevronLeft size={22} />
           </button>
           <div className="bd-appGallery__navRight">
@@ -193,16 +210,20 @@ export default function MobileBoatDetail({
         ) : (
           <p className="bd-appMuted">{location}</p>
         )}
-        <p className="bd-appMuted">
-          {bookingsN} {pluralizeBookings(bookingsN)}
-        </p>
-        <p className="bd-appRating">
-          <Star size={16} fill="#fbbf24" color="#fbbf24" aria-hidden />
-          <strong>{rating}</strong>
-          <span>
-            ({reviewCount} {pluralizeReviews(reviewCount)})
-          </span>
-        </p>
+        {bookingsN > 0 ? (
+          <p className="bd-appMuted">
+            {bookingsN} {pluralizeBookings(bookingsN)}
+          </p>
+        ) : null}
+        {showRating ? (
+          <p className="bd-appRating">
+            <Star size={16} fill="#fbbf24" color="#fbbf24" aria-hidden />
+            <strong>{rating}</strong>
+            <span>
+              ({reviewCount} {pluralizeReviews(reviewCount)})
+            </span>
+          </p>
+        ) : null}
 
         <div className="bd-appInfo" aria-label="Кратко о катере">
           <div className="bd-appInfo__cell">
@@ -330,11 +351,13 @@ export default function MobileBoatDetail({
         <section className="bd-appSection">
           <div className="bd-appSection__row">
             <h2>Отзывы</h2>
-            <p className="bd-appRating bd-appRating--sm">
-              <Star size={15} fill="#fbbf24" color="#fbbf24" aria-hidden />
-              <strong>{rating}</strong>
-              <span>({reviewCount} оценок)</span>
-            </p>
+            {showRating ? (
+              <p className="bd-appRating bd-appRating--sm">
+                <Star size={15} fill="#fbbf24" color="#fbbf24" aria-hidden />
+                <strong>{rating}</strong>
+                <span>({reviewCount} оценок)</span>
+              </p>
+            ) : null}
           </div>
           {reviews.length > 0 ? (
             <div className="bd-appReviews">
@@ -401,9 +424,15 @@ export default function MobileBoatDetail({
             <div>
               <strong>{boat.owner_name || 'Владелец'}</strong>
               <p>
-                {veteran ? <span className="bd-appVeteran">Бывалый</span> : null}
-                <Star size={14} fill="#fbbf24" color="#fbbf24" aria-hidden />
-                {rating} ({reviewCount} оценок)
+                {showRating && veteran ? <span className="bd-appVeteran">Бывалый</span> : null}
+                {showRating ? (
+                  <>
+                    <Star size={14} fill="#fbbf24" color="#fbbf24" aria-hidden />
+                    {rating} ({reviewCount} оценок)
+                  </>
+                ) : (
+                  'Владелец объявления'
+                )}
               </p>
             </div>
             {avatarUrl ? (
@@ -424,7 +453,7 @@ export default function MobileBoatDetail({
           <h2>Важно знать</h2>
           {payment ? (
             <div>
-              <h3>Порядок оплаты</h3>
+              <h3>Оплата</h3>
               <p>{payment}</p>
             </div>
           ) : null}

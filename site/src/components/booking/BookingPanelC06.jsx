@@ -14,6 +14,7 @@ import {
   isBoatWorkingOnDate,
 } from '../../boatSearchUtils.js'
 import { formatPriceRu, minDurationLabel } from '../../boatUtils.js'
+import { PLATFORM_PAYMENT_NOTE } from '../../constants/siteContacts.js'
 import HomeDateCalendar from '../HomeDateCalendar.jsx'
 
 function hoursLabelRu(mins) {
@@ -154,11 +155,6 @@ export default function BookingPanelC06({
     }
   }, [bookStartTime, boat, bookDate, durationMin, busyIntervals, onStartTimeChange])
 
-  const hours = durationMin / 60
-  const hourlyRate =
-    hours > 0 && Number.isFinite(Number(selectedTierPrice))
-      ? Math.round(Number(selectedTierPrice) / hours)
-      : Number(selectedTierPrice) || 0
   const durationText = hoursLabelRu(durationMin)
   const canBook = Boolean(bookStartTime) && scheduleOpen && monthOpen
 
@@ -297,8 +293,9 @@ export default function BookingPanelC06({
           <strong className="bd-c06Book__totalPrice">{formatPriceRu(selectedTierPrice)} ₽</strong>
         </div>
         <p className="bd-c06Book__totalMeta">
-          {durationText} × {formatPriceRu(hourlyRate)} ₽/час
+          {durationText} — {formatPriceRu(selectedTierPrice)} ₽
         </p>
+        <p className="bd-c06Book__payNote">{PLATFORM_PAYMENT_NOTE}</p>
       </div>
 
       {bookingError ? <p className="bd-c06Book__error">{bookingError}</p> : null}

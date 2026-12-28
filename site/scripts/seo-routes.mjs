@@ -9,9 +9,6 @@ const siteRoot = join(__dirname, '..')
 /** Города/регионы с посадочными URL /boats?city=… */
 export const SEO_CITIES = [
   'Москва',
-  'Санкт-Петербург',
-  'Сочи',
-  'Казань',
   'Московская область',
 ]
 
@@ -198,6 +195,7 @@ export function getSitemapEntries(origin, boats, lastmod, { apiBase, cities } = 
   add('/about', '0.7', 'monthly')
   add('/privacy', '0.3', 'yearly')
   add('/terms', '0.3', 'yearly')
+  add('/faq', '0.5', 'monthly')
   add('/sitemap', '0.5', 'weekly')
 
   for (const boat of boats) {
@@ -216,7 +214,7 @@ export function getSitemapEntries(origin, boats, lastmod, { apiBase, cities } = 
 
 export function getPrerenderRoutes(boats) {
   // /boats → dist/boats/index.html обязателен: иначе nginx видит пустую папку boats/ и отдаёт 403
-  const staticRoutes = ['/', '/boats', '/owners', '/about', '/privacy', '/terms', '/sitemap']
+  const staticRoutes = ['/', '/boats', '/owners', '/about', '/privacy', '/terms', '/faq', '/sitemap']
   const boatRoutes = boats
     .map((boat) => {
       const seg = boatUrlSegment(boat)

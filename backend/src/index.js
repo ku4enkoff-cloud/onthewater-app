@@ -40,10 +40,20 @@ const uploadsDir = path.join(process.cwd(), 'uploads');
 if (!fs.existsSync(uploadsDir)) fs.mkdirSync(uploadsDir, { recursive: true });
 
 app.use(helmet());
+const defaultOrigins = [
+    'https://onthewater.ru',
+    'https://www.onthewater.ru',
+    'https://admin.onthewater.ru',
+    'capacitor://localhost',
+    'http://localhost',
+    'http://localhost:5173',
+    'http://127.0.0.1:5173',
+    'http://localhost:5174',
+];
 const allowedOrigins = process.env.ALLOWED_ORIGINS
     ? process.env.ALLOWED_ORIGINS.split(',').map((o) => o.trim()).filter(Boolean)
-    : null;
-app.use(cors(allowedOrigins ? { origin: allowedOrigins } : {}));
+    : defaultOrigins;
+app.use(cors({ origin: allowedOrigins, credentials: true }));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use('/uploads', express.static(uploadsDir));

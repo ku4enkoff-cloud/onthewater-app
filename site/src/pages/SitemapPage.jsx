@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { fetchPopularBoats } from '../api/boats.js'
-import { LOCATION_OPTIONS } from '../boatSearchUtils.js'
+import { fetchDestinations } from '../api/destinations.js'
 import { boatDetailPath } from '../boatUrl.js'
 import { applyDocumentSeo, buildJsonLd } from '../seo/documentSeo.js'
 import { getPublicSiteOrigin } from '../lib/publicSiteUrl.js'
@@ -12,15 +12,24 @@ function boatsCityHref(cityValue) {
 }
 
 export default function SitemapPage() {
-  const cities = LOCATION_OPTIONS.filter((o) => o.value !== '__all')
+  const [cities, setCities] = useState([
+    { value: 'Москва', label: 'Москва' },
+    { value: 'Московская область', label: 'Московская область' },
+  ])
   const [boats, setBoats] = useState([])
 
   useEffect(() => {
     let cancelled = false
     ;(async () => {
       try {
-        const list = await fetchPopularBoats(200)
-        if (!cancelled) setBoats(Array.isArray(list) ? list : [])
+        const [list, dest] = await Promise.all([fetchPopularBoats(200), fetchDestinations()])
+        if (cancelled) return
+        setBoats(Array.isArray(list) ? list : [])
+        const live = (Array.isArray(dest) ? dest : [])
+          .map((d) => String(d?.name || '').trim())
+          .filter(Boolean)
+          .map((name) => ({ value: name, label: name }))
+        if (live.length) setCities(live)
       } catch {
         if (!cancelled) setBoats([])
       }
@@ -76,6 +85,9 @@ export default function SitemapPage() {
               </li>
               <li>
                 <Link to="/about">О нас</Link>
+              </li>
+              <li>
+                <Link to="/faq">Вопросы и ответы</Link>
               </li>
             </ul>
           </section>

@@ -13,6 +13,7 @@ import {
   pluralizeBookings,
   pluralizeReviews,
 } from '../../boatSearchUtils'
+import { hasPublicRating } from '../../lib/boatTrust'
 
 const PLACEHOLDER = 'https://placehold.co/600x380/e8eef4/64748b?text=%D0%9A%D0%B0%D1%82%D0%B5%D1%80'
 
@@ -55,7 +56,9 @@ export default function BoatResultCard({ boat, filters, selected, onHover, onLea
   const img = firstPhotoThumbUrl(boat, getPhotoUrl, getThumbUrl) || PLACEHOLDER
   const nPhotos = photoCount(boat)
   const instantBook = boat.instant_booking !== false
-  const hasTopOwner = Number(boat.rating) >= 4.8 && !instantBook
+  const showRating = hasPublicRating(boat)
+  const hasTopOwner = showRating && Number(boat.rating) >= 4.8 && !instantBook
+  const bookingsN = Math.max(0, Number(boat.bookings_count) || 0)
   const activeDuration = filters?.duration || getEffectiveMinDurationMinutes(boat)
   const activePrice =
     getExactPriceForDuration(boat, activeDuration) ?? (Number(boat.price_per_hour) || 0)
@@ -111,20 +114,26 @@ export default function BoatResultCard({ boat, filters, selected, onHover, onLea
           </div>
           <div className="bs-card__appTitleRow">
             <h3 className="bs-card__title">{boat.title || 'Катер'}</h3>
-            <div className="bs-card__appRating">
-              <div className="bs-card__ratingLine">
-                <span className="bs-card__star" aria-hidden>
-                  ★
-                </span>
-                <span className="bs-card__ratingNum">{ratingLabelOf(boat)}</span>
-                <span className="bs-card__reviews">
-                  ({boat.reviews_count ?? 0} {pluralizeReviews(boat.reviews_count ?? 0)})
-                </span>
+            {showRating || bookingsN > 0 ? (
+              <div className="bs-card__appRating">
+                {showRating ? (
+                  <div className="bs-card__ratingLine">
+                    <span className="bs-card__star" aria-hidden>
+                      ★
+                    </span>
+                    <span className="bs-card__ratingNum">{ratingLabelOf(boat)}</span>
+                    <span className="bs-card__reviews">
+                      ({boat.reviews_count} {pluralizeReviews(boat.reviews_count)})
+                    </span>
+                  </div>
+                ) : null}
+                {bookingsN > 0 ? (
+                  <div className="bs-card__bookings">
+                    {bookingsN} {pluralizeBookings(bookingsN)}
+                  </div>
+                ) : null}
               </div>
-              <div className="bs-card__bookings">
-                {boat.bookings_count ?? 0} {pluralizeBookings(boat.bookings_count ?? 0)}
-              </div>
-            </div>
+            ) : null}
           </div>
           <p className="bs-card__meta">
             До {boat.capacity ?? '—'} гостей
@@ -178,7 +187,8 @@ export default function BoatResultCard({ boat, filters, selected, onHover, onLea
                 <span className="bs-card__edPriceUnit">/ {durLabel}</span>
               </div>
               <p className="bs-card__meta">
-                ★ {boat.rating ?? 0} · до {boat.capacity ?? '—'} гостей
+                {showRating ? `★ ${ratingLabelOf(boat)} · ` : ''}
+                до {boat.capacity ?? '—'} гостей
                 {boat.captain_included ? ' · С капитаном' : ''}
               </p>
             </>
@@ -195,15 +205,17 @@ export default function BoatResultCard({ boat, filters, selected, onHover, onLea
                 {loc}
                 {boat.captain_included ? ' · С капитаном' : ''}
               </p>
-              <div className="bs-card__ratingLine">
-                <span className="bs-card__star" aria-hidden>
-                  ★
-                </span>
-                <span className="bs-card__ratingNum">{boat.rating ?? 0}</span>
-                <span className="bs-card__reviews">
-                  ({boat.reviews_count ?? 0} {pluralizeReviews(boat.reviews_count ?? 0)})
-                </span>
-              </div>
+              {showRating ? (
+                <div className="bs-card__ratingLine">
+                  <span className="bs-card__star" aria-hidden>
+                    ★
+                  </span>
+                  <span className="bs-card__ratingNum">{ratingLabelOf(boat)}</span>
+                  <span className="bs-card__reviews">
+                    ({boat.reviews_count} {pluralizeReviews(boat.reviews_count)})
+                  </span>
+                </div>
+              ) : null}
             </>
           ) : (
             <>
@@ -217,20 +229,26 @@ export default function BoatResultCard({ boat, filters, selected, onHover, onLea
               </div>
               <div className="bs-card__titleRow">
                 <h3 className="bs-card__title">{boat.title || 'Катер'}</h3>
-                <div className="bs-card__ratingBlock">
-                  <div className="bs-card__ratingLine">
-                    <span className="bs-card__star" aria-hidden>
-                      ★
-                    </span>
-                    <span className="bs-card__ratingNum">{boat.rating ?? 0}</span>
-                    <span className="bs-card__reviews">
-                      ({boat.reviews_count ?? 0} {pluralizeReviews(boat.reviews_count ?? 0)})
-                    </span>
+                {showRating || bookingsN > 0 ? (
+                  <div className="bs-card__ratingBlock">
+                    {showRating ? (
+                      <div className="bs-card__ratingLine">
+                        <span className="bs-card__star" aria-hidden>
+                          ★
+                        </span>
+                        <span className="bs-card__ratingNum">{ratingLabelOf(boat)}</span>
+                        <span className="bs-card__reviews">
+                          ({boat.reviews_count} {pluralizeReviews(boat.reviews_count)})
+                        </span>
+                      </div>
+                    ) : null}
+                    {bookingsN > 0 ? (
+                      <div className="bs-card__bookings">
+                        {bookingsN} {pluralizeBookings(bookingsN)}
+                      </div>
+                    ) : null}
                   </div>
-                  <div className="bs-card__bookings">
-                    {boat.bookings_count ?? 0} {pluralizeBookings(boat.bookings_count ?? 0)}
-                  </div>
-                </div>
+                ) : null}
               </div>
               <p className="bs-card__meta">
                 {getBookingPeriodLabel(boat)} • до {boat.capacity ?? '—'} гостей

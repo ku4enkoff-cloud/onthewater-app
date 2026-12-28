@@ -14,17 +14,25 @@ const DEFAULT = [
     ['Казань', 'https://images.unsplash.com/photo-1596484552834-6a58f850e0a1?w=400', 5],
 ];
 
+const DEST_WITH_COUNT = `
+    SELECT d.id, d.name, d.image, d.sort_order,
+      (
+        SELECT COUNT(*)::int FROM boats b
+        WHERE b.status = 'active'
+          AND (
+            LOWER(TRIM(COALESCE(b.location_city, ''))) = LOWER(TRIM(d.name))
+            OR LOWER(TRIM(COALESCE(b.location_region, ''))) = LOWER(TRIM(d.name))
+          )
+      ) AS boat_count
+    FROM destinations d
+    ORDER BY d.sort_order ASC, d.id ASC
+`;
+
 router.get('/', async (req, res, next) => {
     try {
-        let { rows } = await pool.query('SELECT id, name, image, sort_order FROM destinations ORDER BY sort_order ASC, id ASC');
-        if (rows.length === 0) {
-            for (const [name, image, sort_order] of DEFAULT) {
-                await pool.query('INSERT INTO destinations (name, image, sort_order) VALUES ($1, $2, $3)', [name, image, sort_order]);
-            }
-            const r = await pool.query('SELECT id, name, image, sort_order FROM destinations ORDER BY sort_order ASC, id ASC');
-            rows = r.rows;
-        }
-        res.json(rows);
+        const { rows } = await pool.query(DEST_WITH_COUNT);
+        const live = rows.filter((r) => Number(r.boat_count) > 0);
+        res.json(live);
     } catch (err) {
         next(err);
     }

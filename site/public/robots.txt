@@ -7,6 +7,8 @@ Allow: /owners
 Allow: /sitemap
 Allow: /privacy
 Allow: /terms
+Allow: /faq
+Allow: /about
 
 # Личный кабинет и служебные страницы
 Disallow: /login

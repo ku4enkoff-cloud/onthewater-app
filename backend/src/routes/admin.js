@@ -110,8 +110,8 @@ router.patch('/reviews/:id', async (req, res, next) => {
         // При любом изменении отзыва пересчитываем рейтинг и количество отзывов катера
         await pool.query(
             `UPDATE boats
-             SET rating = COALESCE((SELECT ROUND(AVG(rating)::numeric, 2) FROM reviews WHERE boat_id = $1 AND status = 'approved' AND COALESCE(spam,false) = false), 0),
-                 reviews_count = COALESCE((SELECT COUNT(*)::int FROM reviews WHERE boat_id = $1 AND status = 'approved' AND COALESCE(spam,false) = false), 0)
+             SET rating = COALESCE((SELECT ROUND(AVG(rating)::numeric, 2) FROM reviews WHERE boat_id = $1 AND status = 'approved' AND COALESCE(spam,false) = false AND (user_id IS NULL OR user_id IS DISTINCT FROM (SELECT owner_id FROM boats WHERE id = $1))), 0),
+                 reviews_count = COALESCE((SELECT COUNT(*)::int FROM reviews WHERE boat_id = $1 AND status = 'approved' AND COALESCE(spam,false) = false AND (user_id IS NULL OR user_id IS DISTINCT FROM (SELECT owner_id FROM boats WHERE id = $1))), 0)
              WHERE id = $1`,
             [review.boat_id]
         );
@@ -133,8 +133,8 @@ router.delete('/reviews/:id', async (req, res, next) => {
 
         await pool.query(
             `UPDATE boats
-             SET rating = COALESCE((SELECT ROUND(AVG(rating)::numeric, 2) FROM reviews WHERE boat_id = $1 AND status = 'approved' AND COALESCE(spam,false) = false), 0),
-                 reviews_count = COALESCE((SELECT COUNT(*)::int FROM reviews WHERE boat_id = $1 AND status = 'approved' AND COALESCE(spam,false) = false), 0)
+             SET rating = COALESCE((SELECT ROUND(AVG(rating)::numeric, 2) FROM reviews WHERE boat_id = $1 AND status = 'approved' AND COALESCE(spam,false) = false AND (user_id IS NULL OR user_id IS DISTINCT FROM (SELECT owner_id FROM boats WHERE id = $1))), 0),
+                 reviews_count = COALESCE((SELECT COUNT(*)::int FROM reviews WHERE boat_id = $1 AND status = 'approved' AND COALESCE(spam,false) = false AND (user_id IS NULL OR user_id IS DISTINCT FROM (SELECT owner_id FROM boats WHERE id = $1))), 0)
              WHERE id = $1`,
             [boatId]
         );

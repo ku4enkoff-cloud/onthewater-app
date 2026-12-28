@@ -78,6 +78,7 @@ export default function SiteHeader() {
           <Link to="/#destinations">Направления</Link>
           <Link to="/owners">Владельцам</Link>
           <Link to="/about">О нас</Link>
+          <Link to="/faq">FAQ</Link>
         </nav>
 
         <div className="pm-header__actions">
@@ -165,6 +166,9 @@ export default function SiteHeader() {
           </Link>
           <Link to="/about" onClick={closeMobileNav}>
             О нас
+          </Link>
+          <Link to="/faq" onClick={closeMobileNav}>
+            FAQ
           </Link>
         </nav>
         <div className="pm-mobileNav__actions">
