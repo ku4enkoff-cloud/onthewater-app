@@ -237,6 +237,29 @@ async function main() {
   const apiBase = getApiBase(env)
   const template = readFileSync(spaIndex, 'utf8')
 
+  let notFoundHtml = template
+  notFoundHtml = replaceTitle(notFoundHtml, 'Страница не найдена | ONTHEWATER')
+  notFoundHtml = replaceOrInsertMetaName(notFoundHtml, 'robots', 'noindex, nofollow')
+  notFoundHtml = replaceOrInsertMetaName(
+    notFoundHtml,
+    'description',
+    'Запрашиваемая страница не найдена.',
+  )
+  notFoundHtml = injectRootFallback(
+    notFoundHtml,
+    `
+    <main class="bd-page">
+      <div class="bd-error" data-seo-fallback="1">
+        <h1>Страница не найдена</h1>
+        <p>Запрошенный адрес не существует или был удалён.</p>
+        <p><a href="${escapeAttr(`${origin}/`)}">На главную</a> · <a href="${escapeAttr(`${origin}/boats`)}">К поиску катеров</a></p>
+      </div>
+    </main>
+  `,
+  )
+  writeFileSync(join(distDir, '404.html'), notFoundHtml, 'utf8')
+  console.log('inject-static-seo: wrote 404.html')
+
   let boats = []
   try {
     boats = await fetchBoatsForSeo(apiBase)

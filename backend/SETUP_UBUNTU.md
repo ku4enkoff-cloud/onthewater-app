@@ -292,7 +292,8 @@ journalctl -u nginx -f
 ### CORS ошибки
 
 - Задайте `ALLOWED_ORIGINS` в `.env`, например:  
-  `ALLOWED_ORIGINS=https://onthewater.ru,https://admin.onthewater.ru,capacitor://localhost`
+  `ALLOWED_ORIGINS=https://onthewater.ru,https://www.onthewater.ru,https://admin.onthewater.ru,capacitor://localhost`  
+  Не ставьте `*` — это открывает API любому сайту в браузере. Пустое значение = тот же список по умолчанию.
 
 ---
 

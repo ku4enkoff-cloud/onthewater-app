@@ -17,7 +17,39 @@ if (!process.env.JWT_SECRET) {
     process.exit(1);
 }
 
-const io = new Server(httpServer, { cors: { origin: '*' } });
+const defaultOrigins = [
+    'https://onthewater.ru',
+    'https://www.onthewater.ru',
+    'https://admin.onthewater.ru',
+    'capacitor://localhost',
+    'http://localhost',
+    'http://localhost:5173',
+    'http://127.0.0.1:5173',
+    'http://localhost:5174',
+    'http://localhost:5176',
+];
+
+function resolveAllowedOrigins() {
+    const raw = String(process.env.ALLOWED_ORIGINS || '').trim();
+    if (!raw || raw === '*') {
+        if (raw === '*') {
+            console.warn('ALLOWED_ORIGINS=* ignored — using default allowlist');
+        }
+        return defaultOrigins;
+    }
+    const list = raw.split(',').map((o) => o.trim()).filter(Boolean);
+    if (list.includes('*')) {
+        console.warn('ALLOWED_ORIGINS contains * — using default allowlist');
+        return defaultOrigins;
+    }
+    return list;
+}
+
+const allowedOrigins = resolveAllowedOrigins();
+
+const io = new Server(httpServer, {
+    cors: { origin: allowedOrigins, credentials: true },
+});
 app.set('io', io);
 require('./realtime').setIO(io);
 
@@ -40,20 +72,14 @@ const uploadsDir = path.join(process.cwd(), 'uploads');
 if (!fs.existsSync(uploadsDir)) fs.mkdirSync(uploadsDir, { recursive: true });
 
 app.use(helmet());
-const defaultOrigins = [
-    'https://onthewater.ru',
-    'https://www.onthewater.ru',
-    'https://admin.onthewater.ru',
-    'capacitor://localhost',
-    'http://localhost',
-    'http://localhost:5173',
-    'http://127.0.0.1:5173',
-    'http://localhost:5174',
-];
-const allowedOrigins = process.env.ALLOWED_ORIGINS
-    ? process.env.ALLOWED_ORIGINS.split(',').map((o) => o.trim()).filter(Boolean)
-    : defaultOrigins;
-app.use(cors({ origin: allowedOrigins, credentials: true }));
+app.use(cors({
+    origin(origin, callback) {
+        if (!origin) return callback(null, true);
+        if (allowedOrigins.includes(origin)) return callback(null, true);
+        return callback(null, false);
+    },
+    credentials: true,
+}));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use('/uploads', express.static(uploadsDir));

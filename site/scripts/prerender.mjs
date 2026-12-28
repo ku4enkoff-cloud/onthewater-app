@@ -54,6 +54,7 @@ function waitSelectorForRoute(route) {
   if (route === '/about') return '.about-page__title, h1'
   if (route === '/privacy' || route === '/terms' || route === '/faq') return 'main'
   if (route === '/sitemap') return '.sitemap-page__nav, h1'
+  if (route === '/__nginx_404__') return '.bd-error h1, .bd-error'
   return '#root .app-outlet'
 }
 
@@ -221,7 +222,40 @@ async function main() {
       }
     }
 
-    console.log(`Prerender complete: ${routes.length} routes`)
+    {
+      const route = '/__nginx_404__'
+      const url = `${localOrigin}${route}`
+      console.log('Prerender: /404.html')
+      const page = await browser.newPage()
+      await page.setRequestInterception(true)
+      page.on('request', (req) => {
+        const reqUrl = req.url()
+        if (BLOCKED_HOST_FRAGMENTS.some((frag) => reqUrl.includes(frag))) {
+          req.abort()
+          return
+        }
+        req.continue()
+      })
+      try {
+        await page.goto(url, { waitUntil: 'networkidle2', timeout: 60000 })
+        await page.waitForSelector(waitSelectorForRoute(route), { timeout: 20000 }).catch(() => {
+          console.warn('  timeout waiting for .bd-error')
+        })
+        await sleep(800)
+        const hasError = await page.evaluate(() => Boolean(document.querySelector('.bd-error h1')))
+        if (hasError) {
+          let html = await page.evaluate(() => document.documentElement.outerHTML)
+          html = normalizePrerenderHtml(html, localOrigin, publicOrigin)
+          writeFileSync(join(distDir, '404.html'), `<!DOCTYPE html>\n${html}\n`, 'utf8')
+        } else {
+          console.warn('  skip 404.html: .bd-error not found')
+        }
+      } finally {
+        await page.close()
+      }
+    }
+
+    console.log(`Prerender complete: ${routes.length} routes + 404.html`)
   } finally {
     await browser.close()
     await new Promise((resolve) => server.close(resolve))
