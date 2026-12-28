@@ -51,18 +51,10 @@ export function useHomePageSeo(heroImageUrl) {
         '@id': `${origin}/#website`,
         url: origin,
         name: 'ONTHEWATER',
-        alternateName: 'Онзевотер — аренда катеров',
+        alternateName: 'ONTHEWATER — аренда катеров',
         description,
         inLanguage: 'ru-RU',
         publisher: { '@id': `${origin}/#organization` },
-        potentialAction: {
-          '@type': 'SearchAction',
-          target: {
-            '@type': 'EntryPoint',
-            urlTemplate: `${origin}/boats?city={search_term_string}`,
-          },
-          'query-input': 'required name=search_term_string',
-        },
       },
       {
         '@type': 'WebPage',

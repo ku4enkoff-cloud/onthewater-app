@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { useEffect } from 'react'
-import { applyDocumentSeo } from '../seo/documentSeo.js'
+import { applyDocumentSeo, buildJsonLd } from '../seo/documentSeo.js'
 import { getPublicSiteOrigin } from '../lib/publicSiteUrl.js'
 import {
   PLATFORM_PAYMENT_NOTE,
@@ -37,7 +37,7 @@ const FAQ = [
   },
   {
     q: 'Почему в каталоге нет Санкт-Петербурга и других городов?',
-    a: 'На витрине только города, где сейчас есть активные суда. Сейчас это Москва и Московская область. Когда появятся объявления в других регионах, направления откроются сами.',
+    a: 'На витрине только города, где сейчас есть активные суда. Сейчас это Москва, Московская область и Тверская область. Когда появятся объявления в других регионах, направления откроются сами.',
   },
   {
     q: 'Как сдать свой катер?',
@@ -52,12 +52,35 @@ const FAQ = [
 export default function FaqPage() {
   useEffect(() => {
     const origin = getPublicSiteOrigin()
-    return applyDocumentSeo({
+    const canonicalUrl = `${origin}/faq`
+    const revertDoc = applyDocumentSeo({
       title: 'Вопросы и ответы — ONTHEWATER',
       description:
         'Как забронировать катер на ONTHEWATER, как проходит расчёт с владельцем, отмена и контакты сервиса.',
-      canonicalUrl: `${origin}/faq`,
+      canonicalUrl,
     })
+    const revertLd = buildJsonLd('seo-jsonld-faq', {
+      '@graph': [
+        {
+          '@type': 'FAQPage',
+          '@id': `${canonicalUrl}#faq`,
+          url: canonicalUrl,
+          inLanguage: 'ru-RU',
+          mainEntity: FAQ.map((item) => ({
+            '@type': 'Question',
+            name: item.q,
+            acceptedAnswer: {
+              '@type': 'Answer',
+              text: item.a,
+            },
+          })),
+        },
+      ],
+    })
+    return () => {
+      revertLd()
+      revertDoc()
+    }
   }, [])
 
   return (

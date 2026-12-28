@@ -16,8 +16,9 @@ const JSON_LD_ID = 'seo-jsonld-boat-detail'
 /**
  * SEO карточки катера: title, description, canonical, OG, Product + BreadcrumbList + Place.
  * @param {object|null} boat
+ * @param {Array} [publicReviews] опубликованные отзывы гостей (без владельца/оператора)
  */
-export function useBoatDetailPageSeo(boat) {
+export function useBoatDetailPageSeo(boat, publicReviews = []) {
   useEffect(() => {
     if (!boat) return undefined
 
@@ -74,8 +75,10 @@ export function useBoatDetailPageSeo(boat) {
       ],
     }
 
-    const rating = Number(boat.rating)
-    const reviewsCount = Number(boat.reviews_count) || 0
+    const publicList = Array.isArray(publicReviews) ? publicReviews : []
+    const reviewScores = publicList
+      .map((r) => Number(r?.rating))
+      .filter((n) => Number.isFinite(n) && n > 0)
     const lat = Number(boat.lat)
     const lng = Number(boat.lng)
 
@@ -86,24 +89,19 @@ export function useBoatDetailPageSeo(boat) {
       description,
       category: typeName || 'Аренда катера',
       ...(ogImage ? { image: [ogImage] } : {}),
-      brand: {
-        '@type': 'Brand',
-        name: 'ONTHEWATER',
-      },
       offers: {
         '@type': 'Offer',
         url: canonicalUrl,
         priceCurrency: 'RUB',
         ...(price > 0 ? { price: String(Math.round(price)) } : {}),
         availability: 'https://schema.org/InStock',
-        itemCondition: 'https://schema.org/UsedCondition',
       },
-      ...(rating > 0 && reviewsCount > 0
+      ...(reviewScores.length > 0
         ? {
             aggregateRating: {
               '@type': 'AggregateRating',
-              ratingValue: String(rating),
-              reviewCount: String(reviewsCount),
+              ratingValue: (reviewScores.reduce((a, b) => a + b, 0) / reviewScores.length).toFixed(1),
+              reviewCount: String(reviewScores.length),
               bestRating: '5',
               worstRating: '1',
             },
@@ -171,5 +169,5 @@ export function useBoatDetailPageSeo(boat) {
       revertLd()
       revertDoc()
     }
-  }, [boat])
+  }, [boat, publicReviews])
 }

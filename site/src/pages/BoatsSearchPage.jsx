@@ -888,17 +888,26 @@ export default function BoatsSearchPage() {
         <aside className="bs-floatPanel">
           <div className="bs-listCol__head">
             <div className="bs-resultsHead">
-              <h1 className="bs-resultsTitle">
-                {loading
-                  ? 'Загрузка…'
-                  : `Найдено ${boatsInView.length} ${
+              <div className="bs-resultsCopy">
+                <h1 className="bs-resultsTitle">
+                  {loading
+                    ? 'Загрузка…'
+                    : locationKey && locationKey !== '__all'
+                      ? `Аренда катеров в ${displayLocation}`
+                      : 'Аренда катеров и яхт в России'}
+                </h1>
+                {!loading ? (
+                  <p className="bs-resultsCount">
+                    {`${boatsInView.length} ${
                       boatsInView.length === 1
                         ? 'вариант'
                         : boatsInView.length > 1 && boatsInView.length < 5
                           ? 'варианта'
                           : 'вариантов'
                     }`}
-              </h1>
+                  </p>
+                ) : null}
+              </div>
               <div className="bs-resultsHead__actions">
                 <button
                   type="button"

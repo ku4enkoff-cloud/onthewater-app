@@ -7,9 +7,13 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { boatUrlSegment } from '../src/boatUrl.js'
+import { getMinDurationPrice } from '../src/boatUtils.js'
 import {
   absoluteMediaUrl,
+  cityLandingPath,
+  cityPrerenderDirName,
   fetchBoatsForSeo,
+  fetchSeoCities,
   getApiBase,
   getSiteOrigin,
   loadBuildEnv,
@@ -175,6 +179,9 @@ function buildBoatPageHtml(template, boat, origin, apiBase) {
           '@type': 'Offer',
           url: canonicalUrl,
           priceCurrency: 'RUB',
+          ...(Number(getMinDurationPrice(boat)) > 0
+            ? { price: String(Math.round(Number(getMinDurationPrice(boat)))) }
+            : {}),
           availability: 'https://schema.org/InStock',
         },
       },
@@ -223,6 +230,67 @@ function buildBoatPageHtml(template, boat, origin, apiBase) {
 
   html = injectRootFallback(html, fallback)
   return { seg, html }
+}
+
+function boatsForCityLanding(boats, city) {
+  const needle = String(city || '').trim().toLowerCase()
+  if (!needle) return []
+  const isRegion = /область|край|республика|округ/i.test(city)
+  return boats.filter((boat) => {
+    const locCity = String(boat?.location_city || boat?.locationCity || '').trim().toLowerCase()
+    const region = String(boat?.location_region || boat?.locationRegion || '').trim().toLowerCase()
+    if (isRegion) return region === needle || locCity === needle
+    return locCity === needle
+  })
+}
+
+function buildCityPageHtml(template, city, cityBoats, origin) {
+  const dir = cityPrerenderDirName(city)
+  if (!dir) return null
+  const path = cityLandingPath(city)
+  const canonicalUrl = `${origin}${path}`
+  const count = cityBoats.length
+  const pageTitle = `Аренда катеров в ${city} — цены и бронирование | ONTHEWATER`
+  const description = truncateMeta(
+    count > 0
+      ? `${count} ${count === 1 ? 'катер' : count < 5 ? 'катера' : 'катеров'} для аренды в ${city}. С капитаном или без, заявка владельцу на ONTHEWATER.`
+      : `Поиск и бронирование катеров в ${city}. Сравните объявления и отправьте заявку владельцу на ONTHEWATER.`,
+  )
+
+  let html = template
+  html = replaceTitle(html, pageTitle)
+  html = replaceOrInsertMetaName(html, 'description', description)
+  html = replaceOrInsertMetaName(
+    html,
+    'robots',
+    'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1',
+  )
+  html = replaceOrInsertLinkRel(html, 'canonical', canonicalUrl)
+  html = replaceOrInsertMetaProperty(html, 'og:title', pageTitle)
+  html = replaceOrInsertMetaProperty(html, 'og:description', description)
+  html = replaceOrInsertMetaProperty(html, 'og:url', canonicalUrl)
+  html = replaceOrInsertMetaProperty(html, 'og:type', 'website')
+
+  const items = cityBoats
+    .slice(0, 20)
+    .map((boat, index) => {
+      const seg = boatUrlSegment(boat)
+      const name = escapeHtml(String(boat.title || boat.type_name || 'Катер').trim())
+      const href = seg ? escapeAttr(`${origin}/boats/${seg}`) : escapeAttr(`${origin}/boats`)
+      return `<li value="${index + 1}"><a href="${href}">${name}</a></li>`
+    })
+    .join('\n')
+
+  const fallback = `
+    <main class="bs-page" data-seo-fallback="1">
+      <h1>Аренда катеров в ${escapeHtml(city)}</h1>
+      <p>${escapeHtml(description)}</p>
+      ${items ? `<ol>${items}</ol>` : '<p>Объявления загрузятся после открытия страницы.</p>'}
+      <p><a href="${escapeAttr(`${origin}/boats`)}">Все катера</a></p>
+    </main>
+  `
+  html = injectRootFallback(html, fallback)
+  return { dir, html }
 }
 
 async function main() {
@@ -279,6 +347,24 @@ async function main() {
   }
 
   console.log(`inject-static-seo: wrote ${written} boat HTML pages with <h1> + description`)
+
+  let cities = []
+  try {
+    cities = await fetchSeoCities(apiBase, boats)
+  } catch {
+    cities = []
+  }
+
+  let cityPages = 0
+  for (const city of cities) {
+    const built = buildCityPageHtml(template, city, boatsForCityLanding(boats, city), origin)
+    if (!built) continue
+    const outDir = join(distDir, 'boats', 'by-city', built.dir)
+    mkdirSync(outDir, { recursive: true })
+    writeFileSync(join(outDir, 'index.html'), built.html, 'utf8')
+    cityPages += 1
+  }
+  console.log(`inject-static-seo: wrote ${cityPages} city landing pages`)
 }
 
 main().catch((err) => {

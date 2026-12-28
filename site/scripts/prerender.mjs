@@ -3,7 +3,9 @@ import http from 'node:http'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
+  cityPrerenderDirName,
   fetchBoatsForSeo,
+  fetchSeoCities,
   getApiBase,
   getPrerenderRoutes,
   getSiteOrigin,
@@ -40,15 +42,30 @@ async function loadPrerenderDeps() {
   }
 }
 
+function cityFromRoute(route) {
+  const m = String(route).match(/[?&]city=([^&]+)/)
+  if (!m) return ''
+  try {
+    return decodeURIComponent(m[1].replace(/\+/g, ' ')).trim()
+  } catch {
+    return ''
+  }
+}
+
 function routeToOutPath(route) {
   if (route === '/') return join(distDir, 'index.html')
+  const city = cityFromRoute(route)
+  if (city) {
+    const dir = cityPrerenderDirName(city)
+    if (dir) return join(distDir, 'boats', 'by-city', dir, 'index.html')
+  }
   const clean = route.replace(/^\//, '').replace(/\?.*$/, '')
   return join(distDir, clean, 'index.html')
 }
 
 function waitSelectorForRoute(route) {
   if (route === '/') return '.lp-heroTitle, .pm-hero'
-  if (route === '/boats') return '.bs-page'
+  if (route === '/boats' || cityFromRoute(route)) return '.bs-resultsTitle, .bs-page'
   if (route.startsWith('/boats/')) return '.bd-c06Gallery__heroTitle, .bd-c06Hero__title, .bd-heroBs__title, h1'
   if (route === '/owners') return '.owner-page__title, h1'
   if (route === '/about') return '.about-page__title, h1'
@@ -119,13 +136,20 @@ async function loadRoutes(env) {
     }
   }
 
+  const apiBase = getApiBase(env)
   let boats = []
   try {
-    boats = await fetchBoatsForSeo(getApiBase(env))
+    boats = await fetchBoatsForSeo(apiBase)
   } catch (err) {
     console.warn(`Prerender: could not fetch boats (${err.message})`)
   }
-  return getPrerenderRoutes(boats)
+  let cities = []
+  try {
+    cities = await fetchSeoCities(apiBase, boats)
+  } catch {
+    cities = []
+  }
+  return getPrerenderRoutes(boats, cities)
 }
 
 async function main() {
@@ -188,6 +212,18 @@ async function main() {
           console.warn(`  timeout waiting for ${selector}`)
         }
         await page.waitForSelector('#root .app-outlet', { timeout: 5000 }).catch(() => {})
+        const cityName = cityFromRoute(route)
+        if (cityName) {
+          try {
+            await page.waitForFunction(
+              (city) => document.title.includes(city) || document.querySelector('h1')?.textContent?.includes(city),
+              { timeout: 20000 },
+              cityName,
+            )
+          } catch {
+            console.warn(`  timeout waiting for city title «${cityName}»`)
+          }
+        }
         if (route.startsWith('/boats/')) {
           try {
             await page.waitForFunction(

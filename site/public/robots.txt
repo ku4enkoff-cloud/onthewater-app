@@ -9,12 +9,14 @@ Allow: /privacy
 Allow: /terms
 Allow: /faq
 Allow: /about
+Allow: /llms.txt
 
 # Личный кабинет и служебные страницы
 Disallow: /login
 Disallow: /register
 Disallow: /account
 Disallow: /design-renders/
+Disallow: /boats/by-city/
 
 # Технические query (фильтры/служебное) — индексируем только city landing
 Disallow: /boats?*date=

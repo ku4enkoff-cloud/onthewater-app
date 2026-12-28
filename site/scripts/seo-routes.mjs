@@ -212,14 +212,27 @@ export function getSitemapEntries(origin, boats, lastmod, { apiBase, cities } = 
   return entries
 }
 
-export function getPrerenderRoutes(boats) {
+/** Каталог с ?city= пишется в dist/boats/by-city/{город}/index.html — nginx мапит query на этот файл. */
+export function cityPrerenderDirName(city) {
+  return String(city || '')
+    .trim()
+    .replace(/[\\/]/g, '')
+}
+
+export function cityLandingPath(city) {
+  return `/boats?city=${encodeURIComponent(String(city || '').trim())}`
+}
+
+export function getPrerenderRoutes(boats, cities = []) {
   // /boats → dist/boats/index.html обязателен: иначе nginx видит пустую папку boats/ и отдаёт 403
   const staticRoutes = ['/', '/boats', '/owners', '/about', '/privacy', '/terms', '/faq', '/sitemap']
+  const cityList = Array.isArray(cities) && cities.length > 0 ? cities : SEO_CITIES
+  const cityRoutes = cityList.map((city) => cityLandingPath(city)).filter((p) => p !== '/boats?city=')
   const boatRoutes = boats
     .map((boat) => {
       const seg = boatUrlSegment(boat)
       return seg ? `/boats/${seg}` : null
     })
     .filter(Boolean)
-  return [...staticRoutes, ...boatRoutes]
+  return [...staticRoutes, ...cityRoutes, ...boatRoutes]
 }

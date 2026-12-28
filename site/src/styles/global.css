@@ -3891,14 +3891,26 @@ a.lp-boatCard:hover .lp-boatImg {
   flex-shrink: 0;
 }
 
+.bs-resultsCopy {
+  flex: 1;
+  min-width: 0;
+}
+
 .bs-resultsTitle {
   margin: 0;
   font-size: 22px;
   font-weight: 800;
   color: #002b5b;
-  flex: 1;
   min-width: 0;
   line-height: 1.2;
+}
+
+.bs-resultsCount {
+  margin: 4px 0 0;
+  font-size: 13px;
+  font-weight: 500;
+  color: #6b7280;
+  line-height: 1.3;
 }
 
 .bs-grid {

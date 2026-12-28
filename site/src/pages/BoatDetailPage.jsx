@@ -157,7 +157,7 @@ export default function BoatDetailPage() {
     el.scrollBy({ left: dir * step, behavior: 'smooth' })
   }, [])
 
-  useBoatDetailPageSeo(boat)
+  useBoatDetailPageSeo(boat, reviews)
 
   const favorite = resolvedId != null && isFavorite(resolvedId)
 

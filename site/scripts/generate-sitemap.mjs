@@ -94,7 +94,7 @@ async function main() {
   writeFileSync(join(publicDir, 'sitemap.xml'), xml, 'utf8')
   writeFileSync(join(publicDir, 'sitemap-index.xml'), buildSitemapIndexXml(origin, lastmod), 'utf8')
 
-  const routes = getPrerenderRoutes(boats)
+  const routes = getPrerenderRoutes(boats, cities)
   writeFileSync(join(publicDir, 'prerender-routes.json'), JSON.stringify(routes, null, 2), 'utf8')
 
   console.log(
