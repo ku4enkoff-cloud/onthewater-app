@@ -228,8 +228,11 @@ async function main() {
           try {
             await page.waitForFunction(
               () => {
-                const h1 = document.querySelector('h1.bd-c06Hero__title, h1.bd-heroBs__title, h1')
-                return Boolean(h1 && h1.textContent && h1.textContent.trim().length > 2)
+                const h1 = document.querySelector(
+                  'h1.bd-c06Gallery__heroTitle, h1.bd-c06Hero__title, h1.bd-heroBs__title, h1.bd-appTitle',
+                )
+                const text = h1?.textContent?.trim() || ''
+                return text.length > 2 && !/не найден/i.test(text)
               },
               { timeout: 20000 },
             )
@@ -244,6 +247,16 @@ async function main() {
         )
         if (!hasContent) {
           console.warn(`  skip ${route}: empty #root`)
+          continue
+        }
+
+        const looksMissing = await page.evaluate(() => {
+          const title = document.title || ''
+          const h1 = document.querySelector('h1')?.textContent || ''
+          return /не найден/i.test(title) || /не найден/i.test(h1)
+        })
+        if (looksMissing && (route.startsWith('/boats/') || cityFromRoute(route))) {
+          console.warn(`  skip ${route}: not-found page, keep inject HTML`)
           continue
         }
 
