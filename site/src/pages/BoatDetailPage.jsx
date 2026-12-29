@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { boatDetailPath, boatUrlSegment, parseBoatUrlParam } from '../boatUrl'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { boatDetailPath, parseBoatUrlParam } from '../boatUrl'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { fetchBoatById, fetchBoatReviews, fetchBoatsSearch } from '../api/boats'
 import { YANDEX_MAPS_API_KEY, getPhotoUrl } from '../config'
 import {
@@ -116,12 +116,12 @@ function normalizeReviewAuthorName(name) {
 }
 
 export default function BoatDetailPage() {
-  /** В App.jsx параметр называется :boatId (значение вида "12" или "12-nazvanie-katera"). */
   const { user, token } = useAuth()
   const { isFavorite, toggleFavorite: toggleFavBoat } = useFavorites()
   const isMobileApp = useIsMobileApp()
-  const { boatId: routeSegment, boatSlug: routeSlugAlt } = useParams()
-  const routeSegmentResolved = (routeSlugAlt ?? routeSegment ?? '').trim()
+  const { boatSlug: routeSlug } = useParams()
+  const { pathname } = useLocation()
+  const routeSegmentResolved = String(routeSlug || '').trim()
   const navigate = useNavigate()
   const resolvedId = useMemo(() => parseBoatUrlParam(routeSegmentResolved), [routeSegmentResolved])
   const [boat, setBoat] = useState(null)
@@ -394,14 +394,14 @@ export default function BoatDetailPage() {
     boat?.locationRegion,
   ])
 
-  /** Канонический URL с актуальным slug из названия (старые ссылки /boats/5 тоже работают). */
+  /** Канон: /boats/moskva/34-aelita. Старые /boats/34-aelita и /boats/5 редиректятся. */
   useEffect(() => {
-    if (!boat || !routeSegmentResolved) return
-    const seg = boatUrlSegment(boat)
-    if (seg && routeSegmentResolved !== seg) {
-      navigate(boatDetailPath(boat), { replace: true })
+    if (!boat) return
+    const canonical = boatDetailPath(boat)
+    if (canonical && canonical !== '/boats' && pathname !== canonical) {
+      navigate(canonical, { replace: true })
     }
-  }, [boat, routeSegmentResolved, navigate])
+  }, [boat, pathname, navigate])
 
   const photos = useMemo(() => {
     if (!boat) return [PLACEHOLDER]

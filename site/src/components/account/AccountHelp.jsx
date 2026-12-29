@@ -45,11 +45,11 @@ export default function AccountHelp() {
           </span>
           <ChevronRight size={18} className="acc-helpCard__chev" aria-hidden />
         </a>
-        <a className="acc-helpCard" href="mailto:hello@onthewater.ru">
+        <a className="acc-helpCard" href="mailto:info@onthewater.ru">
           <Mail size={20} strokeWidth={1.6} aria-hidden />
           <span>
             <strong>Почта</strong>
-            <span>hello@onthewater.ru</span>
+            <span>info@onthewater.ru</span>
           </span>
           <ChevronRight size={18} className="acc-helpCard__chev" aria-hidden />
         </a>

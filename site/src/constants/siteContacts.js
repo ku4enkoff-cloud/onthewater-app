@@ -1,5 +1,5 @@
 /** Публичные контакты и реквизиты оператора витрины. */
-export const SITE_EMAIL = 'hello@onthewater.ru'
+export const SITE_EMAIL = 'info@onthewater.ru'
 export const SITE_MAILTO = `mailto:${SITE_EMAIL}`
 export const SITE_TELEGRAM_URL = 'https://t.me/onthewater_support'
 export const SITE_TELEGRAM_HANDLE = '@onthewater_support'

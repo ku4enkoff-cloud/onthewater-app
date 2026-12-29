@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { boatDetailPath } from '../../boatUrl'
 import { cancelBooking, fetchMyBookings } from '../../api/bookings'
 import { getListPhotoUrl } from '../../config'
 import { useAuth } from '../../context/AuthContext'
@@ -149,7 +150,15 @@ export default function MobileBookingsScreen() {
                 <button
                   type="button"
                   className="mapp-btn"
-                  onClick={() => navigate(`/boats/${selected.boat_id}`)}
+                  onClick={() =>
+                    navigate(
+                      boatDetailPath({
+                        id: selected.boat_id,
+                        title: selected.boat_title || selected.title,
+                        location_city: selected.location_city || selected.locationCity,
+                      }),
+                    )
+                  }
                 >
                   Открыть катер
                 </button>

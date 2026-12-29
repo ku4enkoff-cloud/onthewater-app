@@ -6,7 +6,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { boatUrlSegment } from '../src/boatUrl.js'
+import { boatDetailPath, boatDetailPathLegacy, boatUrlSegment } from '../src/boatUrl.js'
 import { getMinDurationPrice } from '../src/boatUtils.js'
 import {
   absoluteMediaUrl,
@@ -127,7 +127,8 @@ function buildBoatPageHtml(template, boat, origin, apiBase) {
     ? `${title} — аренда в ${city} | ONTHEWATER`
     : `${title} — аренда катера | ONTHEWATER`
   const description = boatDescription(boat, title, city)
-  const path = `/boats/${seg}`
+  const path = boatDetailPath(boat)
+  const legacyPath = boatDetailPathLegacy(boat)
   const canonicalUrl = `${origin}${path}`
   const photo = absoluteMediaUrl(apiBase, firstPhoto(boat))
   const fullDesc = String(boat.description || '').trim() || description
@@ -230,7 +231,33 @@ function buildBoatPageHtml(template, boat, origin, apiBase) {
   `
 
   html = injectRootFallback(html, fallback)
-  return { seg, html }
+  return { path, legacyPath, html }
+}
+
+function buildBoatRedirectHtml(template, boat, origin) {
+  const path = boatDetailPath(boat)
+  const legacyPath = boatDetailPathLegacy(boat)
+  if (!path || path === legacyPath) return null
+  const canonicalUrl = `${origin}${path}`
+  const title = String(boat.title || boat.type_name || 'Катер').trim()
+  let html = template
+  html = replaceTitle(html, `${title} | ONTHEWATER`)
+  html = replaceOrInsertMetaName(html, 'robots', 'noindex, follow')
+  html = replaceOrInsertLinkRel(html, 'canonical', canonicalUrl)
+  html = replaceOrInsertMetaName(
+    html,
+    'description',
+    `Страница переехала: ${canonicalUrl}`,
+  )
+  html = html.replace(
+    /<\/head>/i,
+    `    <meta http-equiv="refresh" content="0;url=${escapeAttr(canonicalUrl)}" />\n  </head>`,
+  )
+  html = injectRootFallback(
+    html,
+    `<main class="bd-page"><p data-seo-fallback="1">Страница объявления: <a href="${escapeAttr(canonicalUrl)}">${escapeHtml(title)}</a></p></main>`,
+  )
+  return { legacyPath, html }
 }
 
 function boatsForCityLanding(boats, city) {
@@ -275,9 +302,9 @@ function buildCityPageHtml(template, city, cityBoats, origin) {
   const items = cityBoats
     .slice(0, 20)
     .map((boat, index) => {
-      const seg = boatUrlSegment(boat)
+      const hrefPath = boatDetailPath(boat)
       const name = escapeHtml(String(boat.title || boat.type_name || 'Катер').trim())
-      const href = seg ? escapeAttr(`${origin}/boats/${seg}`) : escapeAttr(`${origin}/boats`)
+      const href = escapeAttr(`${origin}${hrefPath}`)
       return `<li value="${index + 1}"><a href="${href}">${name}</a></li>`
     })
     .join('\n')
@@ -337,17 +364,33 @@ async function main() {
     process.exit(0)
   }
 
+  function urlPathToDir(urlPath) {
+    return join(distDir, ...String(urlPath).replace(/^\//, '').split('/').filter(Boolean))
+  }
+
   let written = 0
+  let redirects = 0
   for (const boat of boats) {
     const built = buildBoatPageHtml(template, boat, origin, apiBase)
     if (!built) continue
-    const outDir = join(distDir, 'boats', built.seg)
+    const outDir = urlPathToDir(built.path)
     mkdirSync(outDir, { recursive: true })
     writeFileSync(join(outDir, 'index.html'), built.html, 'utf8')
     written += 1
+
+    const redir = buildBoatRedirectHtml(template, boat, origin)
+    if (redir) {
+      const oldDir = urlPathToDir(redir.legacyPath)
+      mkdirSync(oldDir, { recursive: true })
+      writeFileSync(join(oldDir, 'index.html'), redir.html, 'utf8')
+      redirects += 1
+    }
   }
 
-  console.log(`inject-static-seo: wrote ${written} boat HTML pages with <h1> + description`)
+  console.log(
+    `inject-static-seo: wrote ${written} boat HTML pages with <h1> + description` +
+      (redirects ? `, ${redirects} legacy redirects` : ''),
+  )
 
   let cities = []
   try {

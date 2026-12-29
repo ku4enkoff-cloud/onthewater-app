@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useIsMobileApp } from '../hooks/useIsMobileApp.js'
 import { fetchBoatTypes, fetchBoatsSearch, fetchLiveLocationNames } from '../api/boats'
+import { boatDetailPath } from '../boatUrl'
 import { fetchDestinations } from '../api/destinations'
 import { YANDEX_MAPS_API_KEY, getPhotoUrl } from '../config'
 import {
@@ -574,9 +575,10 @@ export default function BoatsSearchPage() {
   const openBoatCard = useCallback(
     (boatId) => {
       if (boatId == null) return
-      navigate(`/boats/${encodeURIComponent(String(boatId))}`)
+      const boat = allBoats.find((b) => Number(b.id) === Number(boatId))
+      navigate(boat ? boatDetailPath(boat) : `/boats/${encodeURIComponent(String(boatId))}`)
     },
-    [navigate],
+    [navigate, allBoats],
   )
 
   const handleMapPlacemarksPick = useCallback((candidates) => {

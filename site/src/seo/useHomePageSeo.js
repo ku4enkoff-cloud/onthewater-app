@@ -39,7 +39,7 @@ export function useHomePageSeo(heroImageUrl) {
         contactPoint: {
           '@type': 'ContactPoint',
           contactType: 'customer service',
-          email: 'hello@onthewater.ru',
+          email: 'info@onthewater.ru',
           telephone: '+7-925-515-04-00',
           availableLanguage: ['Russian'],
         },

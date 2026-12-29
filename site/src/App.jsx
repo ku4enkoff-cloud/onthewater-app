@@ -153,6 +153,7 @@ export default function App() {
         <Route element={<AppLayout />}>
           <Route path="/" element={<HomeEntry />} />
           <Route path="/boats" element={<BoatsSearchPage />} />
+          <Route path="/boats/:citySlug/:boatSlug" element={<BoatDetailPage />} />
           <Route path="/boats/:boatSlug" element={<BoatDetailPage />} />
           <Route path="/owners" element={<OwnerLandingPage />} />
           <Route path="/about" element={<AboutPage />} />

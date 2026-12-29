@@ -1,4 +1,4 @@
-/** URL страницы катера: /boats/{id}-{slug-iz-nazvaniya} */
+/** URL страницы катера: /boats/{gorod}/{id}-{slug-iz-nazvaniya} */
 
 const CYR_TO_LAT = {
   а: 'a',
@@ -36,6 +36,9 @@ const CYR_TO_LAT = {
   я: 'ya',
 }
 
+/** Служебные сегменты под /boats/ — не использовать как slug города. */
+const RESERVED_CITY_SLUGS = new Set(['by-city'])
+
 export function slugifyBoatTitle(raw) {
   const s = String(raw || '')
     .trim()
@@ -65,7 +68,20 @@ export function slugifyBoatTitle(raw) {
   return trimmed || 'kater'
 }
 
-/** Сегмент пути без ведущего слеша: "42-nazvanie-katera". */
+export function boatCityName(boat) {
+  return String(boat?.location_city || boat?.locationCity || '').trim()
+}
+
+/** Латиница для URL: Москва → moskva. Пусто, если города нет. */
+export function boatCitySlug(boat) {
+  const name = boatCityName(boat)
+  if (!name) return ''
+  const slug = slugifyBoatTitle(name)
+  if (!slug || slug === 'kater' || RESERVED_CITY_SLUGS.has(slug)) return ''
+  return slug
+}
+
+/** Сегмент катера: "42-nazvanie-katera". */
 export function boatUrlSegment(boat) {
   const id = boat?.id
   if (id == null || id === '') return ''
@@ -74,9 +90,18 @@ export function boatUrlSegment(boat) {
   return `${id}-${slug}`
 }
 
-export function boatDetailPath(boat) {
+/** Старый путь без города — для редиректа с проиндексированных URL. */
+export function boatDetailPathLegacy(boat) {
   const seg = boatUrlSegment(boat)
   return seg ? `/boats/${seg}` : '/boats'
+}
+
+/** Канонический путь: /boats/moskva/34-aelita */
+export function boatDetailPath(boat) {
+  const seg = boatUrlSegment(boat)
+  if (!seg) return '/boats'
+  const city = boatCitySlug(boat)
+  return city ? `/boats/${city}/${seg}` : `/boats/${seg}`
 }
 
 /**

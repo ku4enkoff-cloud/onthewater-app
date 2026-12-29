@@ -1,14 +1,7 @@
 import { Link } from 'react-router-dom'
 import googlePlayIcon from '../assets/stores/google-play-icon.webp'
 import { CLIENT_ANDROID_PLAY_URL, CLIENT_IOS_APP_STORE_URL } from '../constants/appStores'
-import {
-  PLATFORM_PAYMENT_NOTE,
-  SITE_EMAIL,
-  SITE_MAILTO,
-  SITE_PHONE,
-  SITE_PHONE_TEL,
-  SITE_TELEGRAM_URL,
-} from '../constants/siteContacts'
+import { SITE_EMAIL, SITE_MAILTO, SITE_PHONE, SITE_PHONE_TEL } from '../constants/siteContacts'
 import '../styles/site-footer.css'
 
 export default function SiteFooter() {
@@ -115,12 +108,6 @@ export default function SiteFooter() {
             <p className="pm-footer__contact">
               <a href={SITE_MAILTO}>{SITE_EMAIL}</a>
             </p>
-            <p className="pm-footer__contact">
-              <a href={SITE_TELEGRAM_URL} target="_blank" rel="noopener noreferrer">
-                Telegram-поддержка
-              </a>
-            </p>
-            <p className="pm-footer__newsLead">{PLATFORM_PAYMENT_NOTE}</p>
           </div>
         </div>
 

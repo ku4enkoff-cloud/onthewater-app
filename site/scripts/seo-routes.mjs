@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { boatUrlSegment } from '../src/boatUrl.js'
+import { boatDetailPath } from '../src/boatUrl.js'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const siteRoot = join(__dirname, '..')
@@ -199,11 +199,11 @@ export function getSitemapEntries(origin, boats, lastmod, { apiBase, cities } = 
   add('/sitemap', '0.5', 'weekly')
 
   for (const boat of boats) {
-    const seg = boatUrlSegment(boat)
-    if (!seg) continue
+    const path = boatDetailPath(boat)
+    if (!path || path === '/boats') continue
     const photo = absoluteMediaUrl(mediaBase, firstPhotoPath(boat))
     const title = String(boat.title || boat.type_name || 'Катер').trim()
-    add(`/boats/${seg}`, '0.8', 'weekly', {
+    add(path, '0.8', 'weekly', {
       lastmod: boatLastmod(boat, lastmod),
       images: photo ? [{ loc: photo, title }] : [],
     })
@@ -239,8 +239,8 @@ export function getPrerenderRoutes(boats, cities = []) {
   const cityRoutes = cityList.map((city) => cityLandingPath(city)).filter((p) => p !== '/boats?city=')
   const boatRoutes = boats
     .map((boat) => {
-      const seg = boatUrlSegment(boat)
-      return seg ? `/boats/${seg}` : null
+      const path = boatDetailPath(boat)
+      return path && path !== '/boats' ? path : null
     })
     .filter(Boolean)
   return [...staticRoutes, ...cityRoutes, ...boatRoutes]
