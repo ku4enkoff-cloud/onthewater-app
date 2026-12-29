@@ -4,6 +4,7 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
   cityPrerenderDirName,
+  cityPrerenderDirNames,
   fetchBoatsForSeo,
   fetchSeoCities,
   getApiBase,
@@ -189,6 +190,14 @@ async function main() {
 
   try {
     for (const route of routes) {
+      const outPath = routeToOutPath(route)
+      // Карточки уже пишет inject-static-seo. Puppeteer на сервере часто ловит
+      // «Катер не найден» и ждёт H1 по 20 с — это и тормозит сборку.
+      if (/^\/boats\/[^?]/.test(route) && existsSync(outPath)) {
+        console.log(`Prerender skip (inject): ${route}`)
+        continue
+      }
+
       const url = `${localOrigin}${route}`
       const selector = waitSelectorForRoute(route)
       console.log(`Prerender: ${route}`)
@@ -205,19 +214,19 @@ async function main() {
       })
 
       try {
-        await page.goto(url, { waitUntil: 'networkidle2', timeout: 60000 })
+        await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 25000 })
         try {
-          await page.waitForSelector(selector, { timeout: 20000 })
+          await page.waitForSelector(selector, { timeout: 8000 })
         } catch {
           console.warn(`  timeout waiting for ${selector}`)
         }
-        await page.waitForSelector('#root .app-outlet', { timeout: 5000 }).catch(() => {})
+        await page.waitForSelector('#root .app-outlet', { timeout: 4000 }).catch(() => {})
         const cityName = cityFromRoute(route)
         if (cityName) {
           try {
             await page.waitForFunction(
               (city) => document.title.includes(city) || document.querySelector('h1')?.textContent?.includes(city),
-              { timeout: 20000 },
+              { timeout: 8000 },
               cityName,
             )
           } catch {
@@ -234,13 +243,13 @@ async function main() {
                 const text = h1?.textContent?.trim() || ''
                 return text.length > 2 && !/не найден/i.test(text)
               },
-              { timeout: 20000 },
+              { timeout: 8000 },
             )
           } catch {
             console.warn('  timeout waiting for boat H1 text')
           }
         }
-        await sleep(800)
+        await sleep(250)
 
         const hasContent = await page.evaluate(
           () => document.querySelector('#root .app-outlet')?.children.length > 0,
@@ -263,9 +272,19 @@ async function main() {
         let html = await page.evaluate(() => document.documentElement.outerHTML)
         html = normalizePrerenderHtml(html, localOrigin, publicOrigin)
 
-        const outPath = routeToOutPath(route)
-        mkdirSync(dirname(outPath), { recursive: true })
-        writeFileSync(outPath, `<!DOCTYPE html>\n${html}\n`, 'utf8')
+        const htmlDoc = `<!DOCTYPE html>\n${html}\n`
+        const city = cityFromRoute(route)
+        if (city) {
+          for (const dir of cityPrerenderDirNames(city)) {
+            const p = join(distDir, 'boats', 'by-city', dir, 'index.html')
+            mkdirSync(dirname(p), { recursive: true })
+            writeFileSync(p, htmlDoc, 'utf8')
+          }
+        } else {
+          const outPath = routeToOutPath(route)
+          mkdirSync(dirname(outPath), { recursive: true })
+          writeFileSync(outPath, htmlDoc, 'utf8')
+        }
       } finally {
         await page.close()
       }
@@ -286,11 +305,11 @@ async function main() {
         req.continue()
       })
       try {
-        await page.goto(url, { waitUntil: 'networkidle2', timeout: 60000 })
-        await page.waitForSelector(waitSelectorForRoute(route), { timeout: 20000 }).catch(() => {
+        await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 25000 })
+        await page.waitForSelector(waitSelectorForRoute(route), { timeout: 8000 }).catch(() => {
           console.warn('  timeout waiting for .bd-error')
         })
-        await sleep(800)
+        await sleep(250)
         const hasError = await page.evaluate(() => Boolean(document.querySelector('.bd-error h1')))
         if (hasError) {
           let html = await page.evaluate(() => document.documentElement.outerHTML)

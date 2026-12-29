@@ -12,6 +12,7 @@ import {
   absoluteMediaUrl,
   cityLandingPath,
   cityPrerenderDirName,
+  cityPrerenderDirNames,
   fetchBoatsForSeo,
   fetchSeoCities,
   getApiBase,
@@ -359,9 +360,11 @@ async function main() {
   for (const city of cities) {
     const built = buildCityPageHtml(template, city, boatsForCityLanding(boats, city), origin)
     if (!built) continue
-    const outDir = join(distDir, 'boats', 'by-city', built.dir)
-    mkdirSync(outDir, { recursive: true })
-    writeFileSync(join(outDir, 'index.html'), built.html, 'utf8')
+    for (const dir of cityPrerenderDirNames(city)) {
+      const outDir = join(distDir, 'boats', 'by-city', dir)
+      mkdirSync(outDir, { recursive: true })
+      writeFileSync(join(outDir, 'index.html'), built.html, 'utf8')
+    }
     cityPages += 1
   }
   console.log(`inject-static-seo: wrote ${cityPages} city landing pages`)

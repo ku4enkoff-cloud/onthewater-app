@@ -219,6 +219,15 @@ export function cityPrerenderDirName(city) {
     .replace(/[\\/]/g, '')
 }
 
+/** UTF-8 и percent-encoded имена: $arg_city у nginx бывает и так, и так. */
+export function cityPrerenderDirNames(city) {
+  const raw = cityPrerenderDirName(city)
+  if (!raw) return []
+  const enc = encodeURIComponent(raw)
+  const plus = enc.replace(/%20/g, '+')
+  return [...new Set([raw, enc, plus])]
+}
+
 export function cityLandingPath(city) {
   return `/boats?city=${encodeURIComponent(String(city || '').trim())}`
 }
