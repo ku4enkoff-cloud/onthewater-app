@@ -1,62 +1,212 @@
-.section {
-  background: #fff;
-  border-radius: 12px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
-  padding: 1.25rem 1.5rem;
-  margin-bottom: 1.25rem;
+.page {
+  max-width: 980px;
 }
 
-.sectionTitle {
-  margin: 0 0 0.35rem;
-  font-size: 1.05rem;
-  font-weight: 600;
-  color: #1e293b;
-}
-
-.meta {
-  margin: 0 0 1rem;
-  font-size: 0.8rem;
-  color: #94a3b8;
-}
-
-.textarea {
-  width: 100%;
-  min-height: 220px;
-  padding: 0.75rem 1rem;
-  font-size: 0.9rem;
-  line-height: 1.5;
-  font-family: inherit;
-  border: 1px solid #e2e8f0;
-  border-radius: 8px;
-  resize: vertical;
-  box-sizing: border-box;
-}
-
-.textarea:focus {
-  outline: none;
-  border-color: #0d2d5c;
-  box-shadow: 0 0 0 2px rgba(13, 45, 92, 0.12);
-}
-
-.actions {
-  margin-top: 0.75rem;
+.head {
   display: flex;
-  align-items: center;
-  gap: 0.75rem;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 8px;
 }
 
-.hint {
+.flashOk,
+.flashErr {
   margin: 0;
+  padding: 8px 12px;
+  border-radius: 8px;
   font-size: 0.85rem;
-  color: #64748b;
+  white-space: nowrap;
 }
 
 .flashOk {
   color: #047857;
-  font-size: 0.85rem;
+  background: #ecfdf5;
 }
 
 .flashErr {
   color: #b91c1c;
-  font-size: 0.85rem;
+  background: #fef2f2;
+}
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0 16px;
+}
+
+.tab {
+  position: relative;
+  padding: 10px 16px;
+  border: 1px solid #e2e8f0;
+  border-radius: 999px;
+  background: #fff;
+  color: #475569;
+  font-size: 0.9rem;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.tab:hover {
+  border-color: #cbd5e1;
+  color: #0f172a;
+}
+
+.tabOn {
+  background: #0d2d5c;
+  border-color: #0d2d5c;
+  color: #fff;
+}
+
+.tabOn:hover {
+  background: #1a4a7a;
+  border-color: #1a4a7a;
+  color: #fff;
+}
+
+.dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-left: 8px;
+  border-radius: 50%;
+  background: #f59e0b;
+  vertical-align: middle;
+}
+
+.tabOn .dot {
+  background: #fde68a;
+}
+
+.workspace {
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  padding: 1.1rem 1.25rem 1.25rem;
+}
+
+.workspaceHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 14px;
+}
+
+.workspaceTitle {
+  margin: 0 0 4px;
+  font-size: 1.05rem;
+  font-weight: 650;
+  color: #1e293b;
+}
+
+.meta {
+  margin: 0;
+  font-size: 0.8rem;
+  color: #94a3b8;
+}
+
+.workspaceActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.modeSeg {
+  display: flex;
+  padding: 3px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #f8fafc;
+}
+
+.modeBtn {
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #64748b;
+  font-size: 0.82rem;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.modeBtnOn {
+  background: #fff;
+  color: #0d2d5c;
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+}
+
+.preview {
+  min-height: 440px;
+  padding: 22px 26px 32px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #fafbfc;
+}
+
+.previewKicker {
+  margin: 0 0 10px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #94a3b8;
+}
+
+.previewTitle {
+  margin: 0 0 18px;
+  font-size: 22px;
+  font-weight: 800;
+  color: #0a0a0a;
+}
+
+.previewBody {
+  font-size: 15px;
+  line-height: 1.7;
+  color: #374151;
+}
+
+.previewBody h2,
+.previewBody h3 {
+  margin: 1.5em 0 0.5em;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #0a0a0a;
+}
+
+.previewBody h3 {
+  font-size: 12px;
+}
+
+.previewBody p {
+  margin: 0 0 1em;
+}
+
+.previewBody ul,
+.previewBody ol {
+  margin: 0 0 1em;
+  padding-left: 1.25em;
+}
+
+.previewBody a {
+  color: #0a0a0a;
+  font-weight: 600;
+}
+
+@media (max-width: 720px) {
+  .head,
+  .workspaceHead {
+    flex-direction: column;
+  }
+
+  .flashOk,
+  .flashErr {
+    white-space: normal;
+  }
 }
