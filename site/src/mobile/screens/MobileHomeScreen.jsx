@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { MapPin, X } from 'lucide-react'
-import { fetchPopularBoats, fetchBoatTypes, fetchLiveLocationNames } from '../../api/boats'
+import { fetchPopularBoats, fetchBoatTypes } from '../../api/boats'
 import { fetchDestinations } from '../../api/destinations'
 import { getPhotoUrl } from '../../config'
 import { useHomePageSeo } from '../../seo/useHomePageSeo'
@@ -21,11 +21,10 @@ export default function MobileHomeScreen() {
   const [locOpen, setLocOpen] = useState(false)
 
   const load = useCallback(async () => {
-    const [boatsRes, typesRes, destRes, liveRes] = await Promise.allSettled([
+    const [boatsRes, typesRes, destRes] = await Promise.allSettled([
       fetchPopularBoats(20),
       fetchBoatTypes(),
       fetchDestinations(),
-      fetchLiveLocationNames(),
     ])
     if (boatsRes.status === 'fulfilled') setBoats(boatsRes.value)
     if (typesRes.status === 'fulfilled' && typesRes.value.length) {
@@ -38,21 +37,11 @@ export default function MobileHomeScreen() {
       )
     }
     if (destRes.status === 'fulfilled' && destRes.value.length) {
-      const liveSet = new Set(
-        (liveRes.status === 'fulfilled' ? liveRes.value : []).map((n) => String(n).toLowerCase()),
-      )
-      const mapped = destRes.value
-        .filter((d) => {
-          if (Number(d?.boat_count) > 0) return true
-          if (d?.boat_count != null && Number(d.boat_count) === 0) return false
-          const name = String(d.name || '').trim().toLowerCase()
-          return liveSet.size === 0 || liveSet.has(name)
-        })
-        .map((d) => ({
-          id: String(d.id),
-          name: d.name || '—',
-          image: getPhotoUrl(d.image) || 'https://placehold.co/400x300?text=',
-        }))
+      const mapped = destRes.value.map((d) => ({
+        id: String(d.id),
+        name: d.name || '—',
+        image: getPhotoUrl(d.image) || 'https://placehold.co/400x300?text=',
+      }))
       if (mapped.length) setDestinations(mapped)
     }
   }, [])

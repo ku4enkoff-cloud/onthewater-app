@@ -31,8 +31,7 @@ const DEST_WITH_COUNT = `
 router.get('/', async (req, res, next) => {
     try {
         const { rows } = await pool.query(DEST_WITH_COUNT);
-        const live = rows.filter((r) => Number(r.boat_count) > 0);
-        res.json(live);
+        res.json(rows);
     } catch (err) {
         next(err);
     }

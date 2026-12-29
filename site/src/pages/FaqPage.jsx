@@ -6,12 +6,9 @@ import {
   PLATFORM_PAYMENT_NOTE,
   SITE_EMAIL,
   SITE_INN,
-  SITE_MAILTO,
   SITE_OGRNIP,
   SITE_OPERATOR,
   SITE_PHONE,
-  SITE_PHONE_TEL,
-  SITE_TELEGRAM_URL,
 } from '../constants/siteContacts.js'
 
 const FAQ = [
@@ -99,15 +96,6 @@ export default function FaqPage() {
         </nav>
         <article className="legal-page__inner">
           <h1 className="legal-page__title">Вопросы и ответы</h1>
-          <p className="legal-page__lead">
-            Коротко о заявке, расчёте с владельцем и контактах. {SITE_OPERATOR}, ИНН {SITE_INN}.
-            Телефон: <a href={SITE_PHONE_TEL}>{SITE_PHONE}</a>, почта:{' '}
-            <a href={SITE_MAILTO}>{SITE_EMAIL}</a>. Telegram:{' '}
-            <a href={SITE_TELEGRAM_URL} target="_blank" rel="noopener noreferrer">
-              @onthewater_support
-            </a>
-            .
-          </p>
           <div className="faq-list">
             {FAQ.map((item) => (
               <details key={item.q} className="faq-list__item">

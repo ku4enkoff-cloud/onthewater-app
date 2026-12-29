@@ -152,11 +152,7 @@ export default function HomePage() {
           fetchDestinations(),
           fetchLiveLocationNames().catch(() => []),
         ])
-        const liveSet = new Set(liveNames.map((n) => n.toLowerCase()))
-        const apiCities = rows
-          .map((d) => String(d?.name || '').trim())
-          .filter(Boolean)
-          .filter((name) => liveSet.size === 0 || liveSet.has(name.toLowerCase()))
+        const apiCities = rows.map((d) => String(d?.name || '').trim()).filter(Boolean)
         const merged = [...new Set([...apiCities, ...liveNames])]
         if (!cancelled) setKnownCities(merged.length ? merged : ['Москва', 'Московская область'])
       } catch {

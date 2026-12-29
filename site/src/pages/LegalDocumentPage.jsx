@@ -4,16 +4,6 @@ import { fetchLegalDocument } from '../api/legalDocuments.js'
 import { legalBodyToHtml } from '../lib/legalBody.js'
 import { applyDocumentSeo } from '../seo/documentSeo.js'
 import { getPublicSiteOrigin } from '../lib/publicSiteUrl.js'
-import {
-  PLATFORM_PAYMENT_NOTE,
-  SITE_EMAIL,
-  SITE_INN,
-  SITE_MAILTO,
-  SITE_OGRNIP,
-  SITE_OPERATOR,
-  SITE_PHONE,
-  SITE_PHONE_TEL,
-} from '../constants/siteContacts.js'
 
 export default function LegalDocumentPage({ slug, defaultTitle, pathForCanonical }) {
   const [title, setTitle] = useState(defaultTitle || 'Документ')
@@ -87,11 +77,6 @@ export default function LegalDocumentPage({ slug, defaultTitle, pathForCanonical
 
         <article className="legal-page__inner">
           <h1 className="legal-page__title">{title}</h1>
-          <p className="legal-page__lead">
-            {PLATFORM_PAYMENT_NOTE} Оператор: {SITE_OPERATOR}, ИНН {SITE_INN}, ОГРНИП {SITE_OGRNIP}.
-            Телефон: <a href={SITE_PHONE_TEL}>{SITE_PHONE}</a>, почта:{' '}
-            <a href={SITE_MAILTO}>{SITE_EMAIL}</a>.
-          </p>
 
           {loading && <p className="legal-page__status">Загружаем…</p>}
 

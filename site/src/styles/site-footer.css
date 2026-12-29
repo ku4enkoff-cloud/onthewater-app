@@ -80,27 +80,6 @@
   font-weight: 500;
 }
 
-.pm-footer__social {
-  display: flex;
-  gap: 10px;
-}
-
-.pm-footer__social a {
-  display: inline-flex;
-  width: 34px;
-  height: 34px;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid var(--pm-footer-line);
-  color: #fff;
-  border-radius: var(--pm-footer-radius);
-}
-
-.pm-footer__social a:hover {
-  border-color: #fff;
-  color: #fff;
-}
-
 .pm-footer__colTitle {
   margin: 0 0 14px;
   font-size: 11px;
@@ -185,7 +164,7 @@
   flex-flow: row nowrap;
   align-items: stretch;
   gap: 8px;
-  margin-top: 14px;
+  margin-top: 0;
   max-width: 320px;
 }
 

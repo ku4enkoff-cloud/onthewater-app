@@ -4,10 +4,7 @@ import { CLIENT_ANDROID_PLAY_URL, CLIENT_IOS_APP_STORE_URL } from '../constants/
 import {
   PLATFORM_PAYMENT_NOTE,
   SITE_EMAIL,
-  SITE_INN,
   SITE_MAILTO,
-  SITE_OGRNIP,
-  SITE_OPERATOR,
   SITE_PHONE,
   SITE_PHONE_TEL,
   SITE_TELEGRAM_URL,
@@ -26,13 +23,6 @@ export default function SiteFooter() {
               <br />
               Заявка на сайте, расчёт с владельцем.
             </p>
-            <div className="pm-footer__social" aria-label="Соцсети">
-              <a href={SITE_TELEGRAM_URL} target="_blank" rel="noopener noreferrer" aria-label="Telegram">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
-                  <path d="M9.5 15.5 9 19l3-2 6.5 4.5L22 4 2 12.5l5.5 1.7L17 8l-7.5 7.5z" />
-                </svg>
-              </a>
-            </div>
             <div className="pm-footer__stores" aria-label="Мобильные приложения">
               <a
                 href={CLIENT_IOS_APP_STORE_URL}
@@ -130,10 +120,6 @@ export default function SiteFooter() {
                 Telegram-поддержка
               </a>
             </p>
-            <p className="pm-footer__contact">{SITE_OPERATOR}</p>
-            <p className="pm-footer__contact">ИНН {SITE_INN}</p>
-            <p className="pm-footer__contact">ОГРНИП {SITE_OGRNIP}</p>
-            <p className="pm-footer__contact">Россия</p>
             <p className="pm-footer__newsLead">{PLATFORM_PAYMENT_NOTE}</p>
           </div>
         </div>

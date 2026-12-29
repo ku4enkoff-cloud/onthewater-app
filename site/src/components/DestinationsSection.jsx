@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { fetchDestinations } from '../api/destinations'
-import { fetchLiveLocationNames } from '../api/boats'
 import { API_BASE, getCardImageUrl, getPhotoUrl } from '../config'
 
 const PLACEHOLDER = 'https://placehold.co/400x260/e8eef4/64748b?text=%D0%9D%D0%B0%D0%BF%D1%80%D0%B0%D0%B2%D0%BB%D0%B5%D0%BD%D0%B8%D0%B5'
@@ -16,18 +15,8 @@ export default function DestinationsSection({ variant = 'default' }) {
     let cancelled = false
     ;(async () => {
       try {
-        const [list, liveNames] = await Promise.all([
-          fetchDestinations(),
-          fetchLiveLocationNames().catch(() => []),
-        ])
-        const liveSet = new Set(liveNames.map((n) => n.toLowerCase()))
-        const live = (Array.isArray(list) ? list : []).filter((d) => {
-          if (Number(d?.boat_count) > 0) return true
-          if (d?.boat_count != null && Number(d.boat_count) === 0) return false
-          const name = String(d?.name || '').trim().toLowerCase()
-          return liveSet.size === 0 || liveSet.has(name)
-        })
-        if (!cancelled) setItems(live)
+        const list = await fetchDestinations()
+        if (!cancelled) setItems(Array.isArray(list) ? list : [])
       } catch {
         if (!cancelled) setItems([])
       } finally {
@@ -51,7 +40,6 @@ export default function DestinationsSection({ variant = 'default' }) {
   }
 
   if (isPrecision) {
-    const grid = items.slice(0, 4)
     return (
       <section className="pm-section" id="destinations">
         <div className="pm-container">
@@ -74,7 +62,7 @@ export default function DestinationsSection({ variant = 'default' }) {
             </div>
           ) : (
             <div className="pm-destGrid">
-              {grid.map((d) => {
+              {items.map((d) => {
                 const name = String(d?.name || '').trim() || 'Направление'
                 const full = getPhotoUrl(d?.image) || PLACEHOLDER
                 const img = getCardImageUrl(d?.image) || full
