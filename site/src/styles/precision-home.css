@@ -1261,19 +1261,37 @@
   color: var(--pm-cyan);
 }
 
-.pm-destGrid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+.pm-destRail {
+  min-width: 0;
+}
+
+.pm-destScroller {
+  display: flex;
+  flex-flow: row nowrap;
   gap: 12px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+}
+
+.pm-destScroller::-webkit-scrollbar {
+  display: none;
 }
 
 .pm-destCard {
   display: block;
+  flex: 0 0 calc((100% - 36px) / 4);
   min-width: 0;
+  max-width: calc((100% - 36px) / 4);
   border-radius: 12px;
   overflow: hidden;
   border: 1px solid var(--pm-line);
   background: var(--pm-map);
+  scroll-snap-align: start;
   transition: border-color 0.15s ease, transform 0.2s ease;
 }
 
@@ -1897,9 +1915,13 @@
     border-top: 1px solid #dfe5e7;
   }
 
-  .pm-destGrid,
   .pm-boatsGrid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .pm-destCard {
+    flex-basis: calc((100% - 24px) / 3);
+    max-width: calc((100% - 24px) / 3);
   }
 
   .pm-catCard {
@@ -1960,9 +1982,9 @@
     top: calc(100% + 8px);
   }
 
-  .pm-destGrid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
+  .pm-destCard {
+    flex-basis: calc((100% - 12px) / 2);
+    max-width: calc((100% - 12px) / 2);
   }
 
   .pm-boatsGrid,

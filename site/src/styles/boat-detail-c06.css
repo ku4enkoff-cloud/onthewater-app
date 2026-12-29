@@ -1207,14 +1207,6 @@
   color: var(--c06-muted);
 }
 
-.bd-c06Book__payNote {
-  margin: 10px 0 0;
-  font-size: 12px;
-  line-height: 1.45;
-  color: var(--c06-muted);
-  text-align: left;
-}
-
 .bd-c06Book__error {
   margin: 0 0 10px;
   font-size: 13px;

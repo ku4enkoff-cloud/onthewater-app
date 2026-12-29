@@ -11,7 +11,6 @@ import {
   minDurationLabelForBoat,
 } from '../../boatUtils'
 import { formatDurationListLabel, getBoatAmenities, pluralizeBookings, pluralizeReviews } from '../../boatSearchUtils'
-import { PLATFORM_PAYMENT_NOTE } from '../../constants/siteContacts'
 import { hasPublicRating, paymentPolicyForDisplay, sanitizeBoatRules } from '../../lib/boatTrust'
 
 const WATER_SPORTS = ['Вейксерф', 'Вейкборд', 'Водные лыжи']

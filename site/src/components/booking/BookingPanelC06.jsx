@@ -14,7 +14,6 @@ import {
   isBoatWorkingOnDate,
 } from '../../boatSearchUtils.js'
 import { formatPriceRu, minDurationLabel } from '../../boatUtils.js'
-import { PLATFORM_PAYMENT_NOTE } from '../../constants/siteContacts.js'
 import HomeDateCalendar from '../HomeDateCalendar.jsx'
 
 function hoursLabelRu(mins) {
@@ -295,7 +294,6 @@ export default function BookingPanelC06({
         <p className="bd-c06Book__totalMeta">
           {durationText} — {formatPriceRu(selectedTierPrice)} ₽
         </p>
-        <p className="bd-c06Book__payNote">{PLATFORM_PAYMENT_NOTE}</p>
       </div>
 
       {bookingError ? <p className="bd-c06Book__error">{bookingError}</p> : null}
