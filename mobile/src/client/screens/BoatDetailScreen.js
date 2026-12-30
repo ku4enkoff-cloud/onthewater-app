@@ -433,7 +433,7 @@ export default function BoatDetailScreen({ route, navigation }) {
 
     const fetchSimilar = async (currentBoat) => {
         try {
-            const res = await api.get('/boats', { params: { lat: 55.75, lng: 37.62, radius: 50 } });
+            const res = await api.get('/boats', { params: { lat: 55.75, lng: 37.62, radius: 50, limit: 200 } });
             const list = (Array.isArray(res.data) ? res.data : []).filter(
                 (b) => b.id !== currentBoat.id,
             );
