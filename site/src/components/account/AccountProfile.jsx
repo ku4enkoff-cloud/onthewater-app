@@ -39,6 +39,10 @@ export default function AccountProfile({ token, user, setCurrentUser, logout, re
 
   const savePassword = async (e) => {
     e.preventDefault()
+    if (String(pwd.new_password || '').length < 8) {
+      setPwdMsg('Пароль должен быть не менее 8 символов')
+      return
+    }
     try {
       setPwdSaving(true)
       setPwdMsg('')

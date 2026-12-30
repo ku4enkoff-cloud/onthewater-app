@@ -6,11 +6,17 @@ function boatsUrl(query) {
   return `${base}/boats?${q.toString()}`
 }
 
+function asList(data) {
+  if (Array.isArray(data)) return data
+  if (Array.isArray(data?.items)) return data.items
+  return []
+}
+
 async function fetchBoatsJson(url) {
   const res = await fetch(url, { credentials: 'omit' })
   if (!res.ok) throw new Error(`boats ${res.status}`)
   const data = await res.json()
-  return Array.isArray(data) ? data : []
+  return asList(data)
 }
 
 /**
@@ -30,15 +36,15 @@ export async function fetchBoatsSearch(params) {
     return fetchBoatsJson(boatsUrl({ popular: 1, limit: 200 }))
   }
   if (params.region) {
-    return fetchBoatsJson(boatsUrl({ region: params.region }))
+    return fetchBoatsJson(boatsUrl({ region: params.region, limit: 200 }))
   }
   if (params.city) {
-    return fetchBoatsJson(boatsUrl({ city: params.city }))
+    return fetchBoatsJson(boatsUrl({ city: params.city, limit: 200 }))
   }
   const lat = Number(params.lat) || 55.751244
   const lng = Number(params.lng) || 37.618423
   const radius = Math.min(2500, Math.max(5, Number(params.radius) || 50))
-  return fetchBoatsJson(boatsUrl({ lat, lng, radius }))
+  return fetchBoatsJson(boatsUrl({ lat, lng, radius, limit: 200 }))
 }
 
 async function fetchNameList(path, field) {
@@ -89,7 +95,7 @@ export async function fetchBoatReviews(boatId) {
   })
   if (!res.ok) return []
   const data = await res.json()
-  return Array.isArray(data) ? data : []
+  return asList(data)
 }
 
 /**

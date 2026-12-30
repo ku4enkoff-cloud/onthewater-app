@@ -5,6 +5,7 @@ const { sendPush } = require('../utils/push');
 const { sendBookingStatusEmail } = require('../services/email');
 const { emitToUser } = require('../realtime');
 const { computeBookingPrice } = require('../utils/bookingPrice');
+const { parseListPaging, wantsListEnvelope, sendList } = require('../utils/listPaging');
 
 const router = express.Router();
 
@@ -120,15 +121,26 @@ router.get('/', authenticate, async (req, res, next) => {
              WHERE status = 'confirmed' AND start_at IS NOT NULL
              AND (start_at + (COALESCE(hours, 180)::int * interval '1 minute')) < NOW()`
         );
+        const paging = parseListPaging(req.query, { defaultLimit: 200, maxLimit: 200 });
         const { rows } = await pool.query(
             `SELECT b.*, boat.location_city, boat.location_address, boat.location_yacht_club, boat.location_country, boat.location_region, boat.lat, boat.lng, boat.photos AS boat_photos
              FROM bookings b
              LEFT JOIN boats boat ON boat.id = b.boat_id
              WHERE b.user_id = $1
-             ORDER BY b.created_at DESC`,
-            [req.user.id]
+             ORDER BY b.created_at DESC
+             LIMIT $2 OFFSET $3`,
+            [req.user.id, paging.limit, paging.offset]
         );
-        res.json(rows.map(enrichBookingPhoto));
+        const items = rows.map(enrichBookingPhoto);
+        let total = items.length;
+        if (wantsListEnvelope(req.query)) {
+            const countRes = await pool.query(
+                'SELECT COUNT(*)::int AS total FROM bookings WHERE user_id = $1',
+                [req.user.id]
+            );
+            total = countRes.rows[0]?.total || 0;
+        }
+        sendList(res, items, paging, total, req.query);
     } catch (err) {
         next(err);
     }

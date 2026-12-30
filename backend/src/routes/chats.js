@@ -7,6 +7,7 @@ const { sendNewMessageEmail } = require('../services/email');
 const { validateMessageText } = require('../utils/contentFilter');
 const { getBlockedUserIdsFor, isBlockedBetween } = require('../utils/moderationHelpers');
 const { emitToUser } = require('../realtime');
+const { parseListPaging, wantsListEnvelope, sendList } = require('../utils/listPaging');
 
 const router = express.Router();
 
@@ -54,6 +55,7 @@ router.get('/', authenticate, async (req, res, next) => {
     try {
         const blockedIds = await getBlockedUserIdsFor(req.user.id);
         const showArchived = req.query.archived === '1';
+        const paging = parseListPaging(req.query, { defaultLimit: 200, maxLimit: 200 });
         const { rows } = await pool.query(
             showArchived
                 ? `SELECT c.*, u.avatar AS owner_avatar,
@@ -65,7 +67,8 @@ router.get('/', authenticate, async (req, res, next) => {
                    FROM chats c
                    LEFT JOIN users u ON u.id = c.owner_id
                    WHERE c.user_id = $1 AND c.user_archived = true
-                   ORDER BY c.created_at DESC`
+                   ORDER BY c.created_at DESC
+                   LIMIT $2 OFFSET $3`
                 : `SELECT c.*, u.avatar AS owner_avatar,
                           (SELECT COUNT(*)::int FROM messages m
                            WHERE m.chat_id = c.id
@@ -75,10 +78,22 @@ router.get('/', authenticate, async (req, res, next) => {
                    FROM chats c
                    LEFT JOIN users u ON u.id = c.owner_id
                    WHERE c.user_id = $1 AND (c.user_archived = false OR c.user_archived IS NULL)
-                   ORDER BY c.created_at DESC`,
-            [req.user.id]
+                   ORDER BY c.created_at DESC
+                   LIMIT $2 OFFSET $3`,
+            [req.user.id, paging.limit, paging.offset]
         );
-        res.json(filterChatsByBlocks(rows, blockedIds).map(attachLastMessageMeta));
+        const items = filterChatsByBlocks(rows, blockedIds).map(attachLastMessageMeta);
+        let total = items.length;
+        if (wantsListEnvelope(req.query)) {
+            const countRes = await pool.query(
+                showArchived
+                    ? 'SELECT COUNT(*)::int AS total FROM chats WHERE user_id = $1 AND user_archived = true'
+                    : 'SELECT COUNT(*)::int AS total FROM chats WHERE user_id = $1 AND (user_archived = false OR user_archived IS NULL)',
+                [req.user.id]
+            );
+            total = countRes.rows[0]?.total || 0;
+        }
+        sendList(res, items, paging, total, req.query);
     } catch (err) {
         next(err);
     }

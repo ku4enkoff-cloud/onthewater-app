@@ -7,6 +7,7 @@ const { attachLastMessageMeta } = require('../utils/chatFormat');
 const { sendBookingStatusEmail } = require('../services/email');
 const { getBlockedUserIdsFor } = require('../utils/moderationHelpers');
 const { emitToUser } = require('../realtime');
+const { parseListPaging, wantsListEnvelope, sendList } = require('../utils/listPaging');
 
 const router = express.Router();
 router.use(authenticate, requireRole(['owner']));
@@ -83,6 +84,7 @@ router.get('/bookings', authenticate, async (req, res, next) => {
                  )
                ) < (NOW() AT TIME ZONE 'Europe/Moscow')`
         );
+        const paging = parseListPaging(req.query, { defaultLimit: 200, maxLimit: 200 });
         const { rows: rawRows } = await pool.query(
             `SELECT b.*, boat.schedule_work_days as boat_schedule_work_days,
               boat.location_city, boat.location_address, boat.location_yacht_club,
@@ -90,8 +92,9 @@ router.get('/bookings', authenticate, async (req, res, next) => {
              FROM bookings b
              LEFT JOIN boats boat ON boat.id = b.boat_id
              WHERE b.owner_id = $1
-             ORDER BY b.created_at DESC`,
-            [req.user.id]
+             ORDER BY b.created_at DESC
+             LIMIT $2 OFFSET $3`,
+            [req.user.id, paging.limit, paging.offset]
         );
         const userIds = [...new Set(rawRows.map((r) => r.user_id).filter(Boolean))];
         const usersMap = {};
@@ -115,7 +118,15 @@ router.get('/bookings', authenticate, async (req, res, next) => {
                 schedule_work_days: boat_schedule_work_days,
             };
         });
-        res.json(rows);
+        let total = rows.length;
+        if (wantsListEnvelope(req.query)) {
+            const countRes = await pool.query(
+                'SELECT COUNT(*)::int AS total FROM bookings WHERE owner_id = $1',
+                [req.user.id]
+            );
+            total = countRes.rows[0]?.total || 0;
+        }
+        sendList(res, rows, paging, total, req.query);
     } catch (err) {
         next(err);
     }
@@ -1053,6 +1064,7 @@ router.get('/response-rate', authenticate, async (req, res, next) => {
 router.get('/chats', authenticate, async (req, res, next) => {
     try {
         const showArchived = req.query.archived === '1' || req.query.archived === 'true';
+        const paging = parseListPaging(req.query, { defaultLimit: 200, maxLimit: 200 });
         // Показываем владельцу полное имя клиента (name или first_name+last_name), чтобы фамилия тоже отображалась
         // даже для уже созданных чатов.
         const { rows } = await pool.query(
@@ -1072,8 +1084,9 @@ router.get('/chats', authenticate, async (req, res, next) => {
              WHERE c.owner_id = $1
                AND (($2::boolean = true AND c.owner_archived = true)
                    OR ($2::boolean = false AND (c.owner_archived = false OR c.owner_archived IS NULL)))
-             ORDER BY c.created_at DESC`,
-            [req.user.id, showArchived]
+             ORDER BY c.created_at DESC
+             LIMIT $3 OFFSET $4`,
+            [req.user.id, showArchived, paging.limit, paging.offset]
         );
 
         const blockedIds = await getBlockedUserIdsFor(req.user.id);
@@ -1098,7 +1111,18 @@ router.get('/chats', authenticate, async (req, res, next) => {
             return attachLastMessageMeta({ ...rest, user_name: display });
         });
 
-        res.json(mapped);
+        let total = mapped.length;
+        if (wantsListEnvelope(req.query)) {
+            const countRes = await pool.query(
+                `SELECT COUNT(*)::int AS total FROM chats
+                 WHERE owner_id = $1
+                   AND (($2::boolean = true AND owner_archived = true)
+                       OR ($2::boolean = false AND (owner_archived = false OR owner_archived IS NULL)))`,
+                [req.user.id, showArchived]
+            );
+            total = countRes.rows[0]?.total || 0;
+        }
+        sendList(res, mapped, paging, total, req.query);
     } catch (err) {
         next(err);
     }

@@ -66,8 +66,8 @@ async function fetchJson(url) {
 
 function mergeBoatsById(lists) {
   const map = new Map()
-  for (const list of lists) {
-    if (!Array.isArray(list)) continue
+  for (const raw of lists) {
+    const list = Array.isArray(raw) ? raw : Array.isArray(raw?.items) ? raw.items : []
     for (const boat of list) {
       const id = Number(boat?.id)
       if (!Number.isFinite(id)) continue
@@ -117,11 +117,11 @@ export async function fetchBoatsForSeo(apiBase) {
   const base = apiBase.replace(/\/$/, '')
   const requests = [
     fetchJson(`${base}/boats?popular=1&limit=500`).catch(() => []),
-    fetchJson(`${base}/boats?lat=55.75&lng=37.62&radius=2500`).catch(() => []),
+    fetchJson(`${base}/boats?lat=55.75&lng=37.62&radius=2500&limit=200`).catch(() => []),
     ...SEO_CITIES.map((city) =>
-      fetchJson(`${base}/boats?city=${encodeURIComponent(city)}`).catch(() => []),
+      fetchJson(`${base}/boats?city=${encodeURIComponent(city)}&limit=200`).catch(() => []),
     ),
-    fetchJson(`${base}/boats?region=${encodeURIComponent('Московская область')}`).catch(() => []),
+    fetchJson(`${base}/boats?region=${encodeURIComponent('Московская область')}&limit=200`).catch(() => []),
   ]
 
   const lists = await Promise.all(requests)

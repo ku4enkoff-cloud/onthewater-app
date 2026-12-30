@@ -33,7 +33,7 @@ export default function BookingDetailScreen({ route, navigation }) {
 
     const getStatusText = (status) => {
         const statuses = {
-            'pending_payment': 'Ожидает оплаты',
+            'pending_payment': 'Ожидает подтверждения',
             'pending': 'На рассмотрении',
             'confirmed': 'Подтверждено',
             'active': 'Активно',

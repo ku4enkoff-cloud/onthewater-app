@@ -12,6 +12,7 @@ const { authenticate } = require('../middleware/auth');
 const { adminCookieHeader } = require('../utils/adminCookie');
 const { sendPush } = require('../utils/push');
 const { sendVerificationEmail, sendPasswordResetEmail } = require('../services/email');
+const { isPasswordLongEnough, PASSWORD_TOO_SHORT } = require('../utils/passwordPolicy');
 
 const router = express.Router();
 
@@ -589,7 +590,7 @@ router.patch('/password', authenticate, async (req, res, next) => {
         if (rows.length === 0) return res.status(404).json({ error: 'Пользователь не найден' });
         const isMatch = await bcrypt.compare(current_password, rows[0].password_hash);
         if (!isMatch) return res.status(400).json({ error: 'Неверный текущий пароль' });
-        if (new_password.length < 3) return res.status(400).json({ error: 'Новый пароль слишком короткий' });
+        if (!isPasswordLongEnough(new_password)) return res.status(400).json({ error: PASSWORD_TOO_SHORT });
         const hash = await bcrypt.hash(new_password, 10);
         const { rows: updated } = await pool.query(
             `UPDATE users

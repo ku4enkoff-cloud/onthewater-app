@@ -65,8 +65,8 @@ export default function RegisterScreen({ navigation }) {
             Alert.alert('Ошибка', 'Введите пароль');
             return false;
         }
-        if (password.length < 6) {
-            Alert.alert('Ошибка', 'Пароль должен быть не менее 6 символов');
+        if (password.length < 8) {
+            Alert.alert('Ошибка', 'Пароль должен быть не менее 8 символов');
             return false;
         }
         if (password !== passwordRepeat) {

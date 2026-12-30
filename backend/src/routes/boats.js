@@ -4,6 +4,7 @@ const { pool } = require('../db');
 const { authenticate, requireRole, optionalAuth } = require('../middleware/auth');
 const { upload } = require('../middleware/upload');
 const { processUploadedImages } = require('../middleware/imageProcessor');
+const { parseListPaging, wantsListEnvelope, sendList } = require('../utils/listPaging');
 
 const router = express.Router();
 
@@ -22,6 +23,20 @@ function keepPublicVideoUris(list) {
         .map((x) => String(x || '').trim())
         .filter(Boolean)
         .filter((x) => !x.startsWith('file://') && !x.startsWith('content://'));
+}
+
+function publicOwnerDisplayName(user) {
+    const fromName = user?.name && String(user.name).trim();
+    if (fromName && !fromName.includes('@')) return fromName;
+    const fromParts = [user?.first_name, user?.last_name].filter(Boolean).join(' ').trim();
+    if (fromParts && !fromParts.includes('@')) return fromParts;
+    return 'Владелец';
+}
+
+function sanitizePublicOwnerName(name) {
+    const value = String(name || '').trim();
+    if (!value || value.includes('@')) return 'Владелец';
+    return value;
 }
 
 async function ensureTypeNames(boats) {
@@ -116,46 +131,71 @@ async function getOwnerResponseRate(ownerId) {
 
 router.get('/', async (req, res, next) => {
     try {
-        const { lat, lng, radius, popular, limit, region, city } = req.query;
+        const { lat, lng, radius, popular, region, city } = req.query;
         const user = req.user || null;
+        const isPopular = Boolean(popular);
+        const paging = isPopular
+            ? parseListPaging(req.query, { defaultLimit: 10, maxLimit: 500 })
+            : parseListPaging(req.query, { defaultLimit: 200, maxLimit: 200 });
 
-        let query, params;
+        let whereSql;
+        let params;
+        let orderSql;
         if (user && user.role === 'owner' && lat == null && lng == null && !popular && !region && !city) {
-            query = 'SELECT * FROM boats WHERE status != $1 AND owner_id = $2 ORDER BY id';
+            whereSql = 'status != $1 AND owner_id = $2';
             params = ['deleted', user.id];
+            orderSql = 'ORDER BY id';
         } else if (region && String(region).trim()) {
             const regionVal = String(region).trim();
-            const statusCond = "status = 'active'";
             if (regionVal.toLowerCase() === 'московская область') {
-                query = `SELECT * FROM boats WHERE ${statusCond} AND LOWER(TRIM(COALESCE(location_region, ''))) = LOWER($1) AND LOWER(TRIM(COALESCE(location_city, ''))) != 'москва' ORDER BY COALESCE(bookings_count, 0) DESC, id`;
+                whereSql = "status = 'active' AND LOWER(TRIM(COALESCE(location_region, ''))) = LOWER($1) AND LOWER(TRIM(COALESCE(location_city, ''))) != 'москва'";
             } else {
-                query = `SELECT * FROM boats WHERE ${statusCond} AND LOWER(TRIM(COALESCE(location_region, ''))) = LOWER($1) ORDER BY COALESCE(bookings_count, 0) DESC, id`;
+                whereSql = "status = 'active' AND LOWER(TRIM(COALESCE(location_region, ''))) = LOWER($1)";
             }
             params = [regionVal];
+            orderSql = 'ORDER BY COALESCE(bookings_count, 0) DESC, id';
         } else if (city && String(city).trim()) {
-            const cityVal = String(city).trim();
-            query = `SELECT * FROM boats WHERE status = 'active' AND LOWER(TRIM(COALESCE(location_city, ''))) = LOWER($1) ORDER BY COALESCE(bookings_count, 0) DESC, id`;
-            params = [cityVal];
+            whereSql = "status = 'active' AND LOWER(TRIM(COALESCE(location_city, ''))) = LOWER($1)";
+            params = [String(city).trim()];
+            orderSql = 'ORDER BY COALESCE(bookings_count, 0) DESC, id';
         } else if (popular) {
-            // До 500 — для sitemap/SEO и полного каталога на сайте; UI обычно запрашивает ≤50.
-            const lim = Math.min(500, Math.max(1, parseInt(limit, 10) || 10));
-            query = `SELECT * FROM boats WHERE status = 'active' ORDER BY COALESCE(bookings_count, 0) DESC, id LIMIT $1`;
-            params = [lim];
+            whereSql = "status = 'active'";
+            params = [];
+            orderSql = 'ORDER BY COALESCE(bookings_count, 0) DESC, id';
         } else if (lat != null && lng != null) {
             const latF = parseFloat(lat);
             const lngF = parseFloat(lng);
             const rad = radius ? parseFloat(radius) : 50;
-            query = `SELECT * FROM boats WHERE status = 'active' AND lat IS NOT NULL AND lng IS NOT NULL AND (|/ ((lat - $1)^2 + (lng - $2)^2)) * 111 <= $3 ORDER BY id`;
+            whereSql = "status = 'active' AND lat IS NOT NULL AND lng IS NOT NULL AND (|/ ((lat - $1)^2 + (lng - $2)^2)) * 111 <= $3";
             params = [latF, lngF, rad];
+            orderSql = 'ORDER BY id';
         } else {
-            query = `SELECT * FROM boats WHERE status = 'active' ORDER BY COALESCE(bookings_count, 0) DESC, id`;
+            whereSql = "status = 'active'";
             params = [];
+            orderSql = 'ORDER BY COALESCE(bookings_count, 0) DESC, id';
         }
 
-        const { rows } = await pool.query(query, params);
+        const limitIdx = params.length + 1;
+        const offsetIdx = params.length + 2;
+        const { rows } = await pool.query(
+            `SELECT * FROM boats WHERE ${whereSql} ${orderSql} LIMIT $${limitIdx} OFFSET $${offsetIdx}`,
+            [...params, paging.limit, paging.offset]
+        );
         await ensureTypeNames(rows);
         await attachLiveBookingsCount(rows);
-        res.json(rows);
+        for (const boat of rows) {
+            boat.owner_name = sanitizePublicOwnerName(boat.owner_name);
+        }
+
+        let total = rows.length;
+        if (wantsListEnvelope(req.query)) {
+            const countRes = await pool.query(
+                `SELECT COUNT(*)::int AS total FROM boats WHERE ${whereSql}`,
+                params
+            );
+            total = countRes.rows[0]?.total || 0;
+        }
+        sendList(res, rows, paging, total, req.query);
     } catch (err) {
         next(err);
     }
@@ -223,18 +263,21 @@ router.get('/:id', async (req, res, next) => {
         if (!isOwner && boat.status !== 'active') {
             return res.status(404).json({ error: 'Катер не найден' });
         }
-        // Всегда подставляем актуальное имя владельца из users (name/first_name+last_name/email)
+        // Публично отдаём только имя владельца, без email.
         if (boat.owner_id) {
             const { rows: userRows } = await pool.query(
-                'SELECT name, first_name, last_name, email, avatar FROM users WHERE id = $1',
+                'SELECT name, first_name, last_name, avatar FROM users WHERE id = $1',
                 [boat.owner_id]
             );
             if (userRows.length > 0) {
                 const u = userRows[0];
-                const full = [u.name, [u.first_name, u.last_name].filter(Boolean).join(' ').trim()].find(Boolean);
-                boat.owner_name = full && full.trim() ? full.trim() : (u.email || 'Владелец');
+                boat.owner_name = publicOwnerDisplayName(u);
                 boat.owner_avatar = u.avatar || null;
+            } else {
+                boat.owner_name = sanitizePublicOwnerName(boat.owner_name);
             }
+        } else {
+            boat.owner_name = sanitizePublicOwnerName(boat.owner_name);
         }
         boat.response_rate = await getOwnerResponseRate(boat.owner_id);
         await ensureTypeNames([boat]);
@@ -255,17 +298,30 @@ router.get('/:id', async (req, res, next) => {
 router.get('/:id/reviews', async (req, res, next) => {
     try {
         const id = parseInt(req.params.id, 10);
+        const paging = parseListPaging(req.query, { defaultLimit: 100, maxLimit: 200 });
+        const whereSql = `r.boat_id = $1
+               AND (r.status = 'approved' OR r.status IS NULL)
+               AND COALESCE(r.spam, false) = false
+               AND (r.user_id IS NULL OR r.user_id IS DISTINCT FROM b.owner_id)`;
         const { rows } = await pool.query(
             `SELECT r.* FROM reviews r
              JOIN boats b ON b.id = r.boat_id
-             WHERE r.boat_id = $1
-               AND (r.status = 'approved' OR r.status IS NULL)
-               AND COALESCE(r.spam, false) = false
-               AND (r.user_id IS NULL OR r.user_id IS DISTINCT FROM b.owner_id)
-             ORDER BY r.created_at DESC`,
-            [id]
+             WHERE ${whereSql}
+             ORDER BY r.created_at DESC
+             LIMIT $2 OFFSET $3`,
+            [id, paging.limit, paging.offset]
         );
-        res.json(rows);
+        let total = rows.length;
+        if (wantsListEnvelope(req.query)) {
+            const countRes = await pool.query(
+                `SELECT COUNT(*)::int AS total FROM reviews r
+                 JOIN boats b ON b.id = r.boat_id
+                 WHERE ${whereSql}`,
+                [id]
+            );
+            total = countRes.rows[0]?.total || 0;
+        }
+        sendList(res, rows, paging, total, req.query);
     } catch (err) {
         next(err);
     }

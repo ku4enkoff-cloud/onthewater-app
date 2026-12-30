@@ -88,12 +88,21 @@ const { apiLimiter, publicReadLimiter } = require('./middleware/rateLimiter');
 app.use(publicReadLimiter);
 app.use(apiLimiter);
 
-app.get('/', (req, res) => res.json({
-    name: 'BoatRent API',
-    status: 'ok',
-    version: '1.0',
-    docs: 'See /health, /auth, /boats, /bookings, /chats, /owner',
-}));
+function exposeInternalApiInfo() {
+    return process.env.NODE_ENV === 'development' || process.env.NODE_ENV === 'test';
+}
+
+app.get('/', (req, res) => {
+    if (!exposeInternalApiInfo()) {
+        return res.json({ status: 'ok' });
+    }
+    res.json({
+        name: 'BoatRent API',
+        status: 'ok',
+        version: '1.0',
+        docs: 'See /health, /auth, /boats, /bookings, /chats, /owner',
+    });
+});
 app.get('/health', (req, res) => res.json({ ok: true }));
 
 // Подсказки городов через OpenStreetMap Nominatim (без ключа)
@@ -160,12 +169,18 @@ app.use('/amenities', amenitiesRoutes);
 app.use('/legal-documents', legalDocumentsRoutes);
 
 app.use((req, res) => {
+    if (!exposeInternalApiInfo()) {
+        return res.status(404).json({ error: 'Not Found' });
+    }
     res.status(404).json({ error: 'Not Found', path: req.path, hint: 'Use / or /health, /auth, /boats, etc.' });
 });
 
 app.use((err, req, res, next) => {
+    if (err?.type === 'entity.parse.failed' || (err instanceof SyntaxError && err.status === 400 && 'body' in err)) {
+        return res.status(400).json({ error: 'Некорректный запрос' });
+    }
     console.error('[Global Error]', err.stack);
-    const showDetail = process.env.NODE_ENV !== 'production' || process.env.EXPOSE_ERROR_DETAIL === '1';
+    const showDetail = exposeInternalApiInfo() && process.env.EXPOSE_ERROR_DETAIL !== '0';
     const detail = showDetail && err.message ? err.message : null;
     res.status(500).json({
         error: 'Внутренняя ошибка сервера',

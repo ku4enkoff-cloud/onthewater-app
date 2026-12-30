@@ -704,16 +704,16 @@ export default function SearchResultsScreen({ route, navigation }) {
                 } catch (_) {
                     userLocationRef.current = null;
                 }
-                const res = await api.get('/boats', { params: { lat, lng, radius: 50 } });
+                const res = await api.get('/boats', { params: { lat, lng, radius: 50, limit: 200 } });
                 list = Array.isArray(res.data) ? res.data : [];
             } else if (cityName && isRegion(cityName)) {
-                const res = await api.get('/boats', { params: { region: cityName } });
+                const res = await api.get('/boats', { params: { region: cityName, limit: 200 } });
                 list = Array.isArray(res.data) ? res.data : [];
             } else if (cityName) {
-                const res = await api.get('/boats', { params: { city: cityName } });
+                const res = await api.get('/boats', { params: { city: cityName, limit: 200 } });
                 list = Array.isArray(res.data) ? res.data : [];
             } else {
-                const res = await api.get('/boats', { params: { lat: 55.751244, lng: 37.618423, radius: 50 } });
+                const res = await api.get('/boats', { params: { lat: 55.751244, lng: 37.618423, radius: 50, limit: 200 } });
                 list = Array.isArray(res.data) ? res.data : [];
             }
             let filtered = list;
@@ -781,7 +781,7 @@ export default function SearchResultsScreen({ route, navigation }) {
             const fetchSeq = ++mapFetchSeqRef.current;
             try {
                 const res = await api.get('/boats', {
-                    params: { lat, lng, radius: fetchRadius },
+                    params: { lat, lng, radius: fetchRadius, limit: 200 },
                 });
                 if (fetchSeq !== mapFetchSeqRef.current || !mapModalOpenRef.current) return;
                 let list = Array.isArray(res.data) ? res.data : [];

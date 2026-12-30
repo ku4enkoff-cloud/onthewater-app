@@ -85,6 +85,9 @@ export default function ClientAccountInfoScreen({ navigation }) {
         if (newPassword !== confirmPassword) {
             Alert.alert('Ошибка', 'Новый пароль и подтверждение не совпадают'); return;
         }
+        if (newPassword.length < 8) {
+            Alert.alert('Ошибка', 'Пароль должен быть не менее 8 символов'); return;
+        }
         setSaving(true);
         try {
             await api.patch('/auth/password', { current_password: currentPassword, new_password: newPassword });

@@ -77,8 +77,8 @@ export default function RegisterPage() {
       setError('Введите полный номер телефона')
       return
     }
-    if (password.length < 6) {
-      setError('Пароль должен быть не менее 6 символов')
+    if (password.length < 8) {
+      setError('Пароль должен быть не менее 8 символов')
       return
     }
     if (password !== passwordRepeat) {
@@ -178,8 +178,9 @@ export default function RegisterPage() {
                   type={showPassword ? 'text' : 'password'}
                   value={form.password}
                   onChange={(e) => setForm((v) => ({ ...v, password: e.target.value }))}
-                  placeholder="Придумайте пароль"
+                  placeholder="Не менее 8 символов"
                   autoComplete="new-password"
+                  minLength={8}
                   required
                 />
                 <button

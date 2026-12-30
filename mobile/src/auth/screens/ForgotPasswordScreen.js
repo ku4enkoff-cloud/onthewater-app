@@ -64,8 +64,8 @@ export default function ForgotPasswordScreen({ navigation }) {
             Alert.alert('Ошибка', 'Введите токен');
             return;
         }
-        if (!newPassword || newPassword.length < 3) {
-            Alert.alert('Ошибка', 'Пароль должен быть минимум 3 символа');
+        if (!newPassword || newPassword.length < 8) {
+            Alert.alert('Ошибка', 'Пароль должен быть не менее 8 символов');
             return;
         }
         if (newPassword !== newPasswordRepeat) {

@@ -46,7 +46,7 @@ export default function BookingsScreen({ navigation }) {
     };
 
     const getStatusText = (status) => {
-        const statuses = { 'pending_payment': 'Ожидает оплаты', 'pending': 'На рассмотрении', 'confirmed': 'Подтверждено', 'active': 'Активно', 'completed': 'Завершено', 'cancelled': 'Отменено' };
+        const statuses = { 'pending_payment': 'Ожидает подтверждения', 'pending': 'На рассмотрении', 'confirmed': 'Подтверждено', 'active': 'Активно', 'completed': 'Завершено', 'cancelled': 'Отменено' };
         return statuses[status] || status;
     };
 

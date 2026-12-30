@@ -244,6 +244,10 @@ export default function MobileProfileScreen() {
                   className="mapp-btn mapp-btn--ghost"
                   onClick={async () => {
                     setMsg('')
+                    if (String(passwordForm.new_password || '').length < 8) {
+                      setMsg('Пароль должен быть не менее 8 символов')
+                      return
+                    }
                     try {
                       const result = await changePassword(token, passwordForm)
                       if (result?.token) replaceToken(result.token)

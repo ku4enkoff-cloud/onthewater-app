@@ -5,6 +5,7 @@ const { pool } = require('../db');
 const { authenticate, adminMiddleware } = require('../middleware/auth');
 const { upload } = require('../middleware/upload');
 const { processUploadedImages } = require('../middleware/imageProcessor');
+const { isPasswordLongEnough, PASSWORD_TOO_SHORT } = require('../utils/passwordPolicy');
 
 const router = express.Router();
 router.use(authenticate);
@@ -522,7 +523,7 @@ router.patch('/users/:id', async (req, res, next) => {
         if (address_country !== undefined) { sets.push(`address_country = $${idx++}`); vals.push(address_country); }
         if (role !== undefined && ['client', 'owner', 'admin'].includes(role)) { sets.push(`role = $${idx++}`); vals.push(role); }
         if (new_password !== undefined && String(new_password).trim()) {
-            if (new_password.length < 3) return res.status(400).json({ error: 'Пароль минимум 3 символа' });
+            if (!isPasswordLongEnough(new_password)) return res.status(400).json({ error: PASSWORD_TOO_SHORT });
             const hash = await bcrypt.hash(new_password, 10);
             sets.push(`password_hash = $${idx++}`);
             sets.push(`token_version = COALESCE(token_version, 0) + 1`);

@@ -125,7 +125,6 @@ nano .env
 | `REDIS_URL` | Redis (по умолчанию `redis://localhost:6379`) |
 | `ALLOWED_ORIGINS` | CORS: допустимые источники через запятую |
 | `YANDEX_S3_*` | Yandex Object Storage для загрузки фото |
-| `YOOKASSA_*` | ЮKassa для приёма платежей |
 | `SMTP_*` | SMTP для подтверждения email |
 
 Сгенерировать JWT_SECRET:
