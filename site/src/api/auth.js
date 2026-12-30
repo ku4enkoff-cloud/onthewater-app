@@ -66,6 +66,13 @@ export async function changePassword(token, payload) {
   })
   const data = await res.json().catch(() => ({}))
   if (!res.ok) throw new Error(data?.error || 'Не удалось изменить пароль')
+  if (data?.token) {
+    try {
+      localStorage.setItem('boatrent_site_token', data.token)
+    } catch {
+      /* ignore */
+    }
+  }
   return data
 }
 

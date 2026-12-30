@@ -13,12 +13,12 @@ export default function Login() {
     setError('');
     setLoading(true);
     try {
-      const { data } = await api.post('/auth/login', { email, password });
+      const { data } = await api.post('/auth/login', { email, password, client: 'admin' });
       if (data.user?.role !== 'admin') {
         setError('Доступ только для администратора');
         return;
       }
-      setAuth(data.token, data.user);
+      setAuth(null, data.user);
       window.location.href = '/admin';
     } catch (err) {
       console.error('[Login]', err?.message, err?.code, err?.response?.status, err?.config?.baseURL);

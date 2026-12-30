@@ -4,6 +4,7 @@ const { authenticate } = require('../middleware/auth');
 const { sendPush } = require('../utils/push');
 const { sendBookingStatusEmail } = require('../services/email');
 const { emitToUser } = require('../realtime');
+const { computeBookingPrice } = require('../utils/bookingPrice');
 
 const router = express.Router();
 
@@ -61,21 +62,29 @@ function normalizeDurationToMinutes(hours) {
 
 router.post('/', authenticate, async (req, res, next) => {
     try {
-        const { boat_id, start_at, hours, passengers, captain, total_price } = req.body || {};
+        const { boat_id, start_at, hours, passengers, captain } = req.body || {};
         const { rows: boatRows } = await pool.query('SELECT * FROM boats WHERE id = $1', [parseInt(boat_id, 10)]);
         if (boatRows.length === 0) return res.status(404).json({ error: 'Катер не найден' });
         const boat = boatRows[0];
+        if (boat.status && boat.status !== 'active') {
+            return res.status(404).json({ error: 'Катер не найден' });
+        }
+        if (Number(boat.owner_id) === Number(req.user.id)) {
+            return res.status(400).json({ error: 'Нельзя забронировать свой катер' });
+        }
 
         const photos = boat.photos && Array.isArray(boat.photos) ? boat.photos : (typeof boat.photos === 'string' ? JSON.parse(boat.photos || '[]') : []);
         const first = photos[0];
         const boatPhoto = typeof first === 'string' ? first : (first?.location || first?.url || first?.filename || '') || '';
 
         const durationMinutes = normalizeDurationToMinutes(hours);
+        const priced = computeBookingPrice(boat, start_at || new Date().toISOString(), durationMinutes);
+        if (!priced.ok) return res.status(400).json({ error: priced.error });
         const { rows } = await pool.query(
             `INSERT INTO bookings (user_id, owner_id, boat_id, boat_title, boat_photo, start_at, hours, passengers, captain, total_price, status)
              VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,'pending')
              RETURNING *`,
-            [req.user.id, boat.owner_id, boat.id, boat.title, boatPhoto, start_at || new Date().toISOString(), durationMinutes, passengers || 1, !!captain, total_price || 0]
+            [req.user.id, boat.owner_id, boat.id, boat.title, boatPhoto, start_at || new Date().toISOString(), priced.durationMinutes, passengers || 1, !!captain, priced.price]
         );
         const booking = rows[0];
         const clientName =
@@ -231,7 +240,16 @@ router.patch('/:id', authenticate, async (req, res, next) => {
         const vals = [];
         let idx = 1;
         if (start_at != null) { updates.push(`start_at = $${idx++}`); vals.push(start_at); }
-        if (hours != null) { updates.push(`hours = $${idx++}`); vals.push(normalizeDurationToMinutes(hours)); }
+        const nextStart = start_at != null ? start_at : booking.start_at;
+        const nextHours = hours != null ? normalizeDurationToMinutes(hours) : booking.hours;
+        if (hours != null) { updates.push(`hours = $${idx++}`); vals.push(nextHours); }
+        if (start_at != null || hours != null) {
+            const { rows: boatRows } = await pool.query('SELECT * FROM boats WHERE id = $1', [booking.boat_id]);
+            const priced = computeBookingPrice(boatRows[0] || {}, nextStart, nextHours);
+            if (!priced.ok) return res.status(400).json({ error: priced.error });
+            updates.push(`total_price = $${idx++}`);
+            vals.push(priced.price);
+        }
         if (updates.length === 0) return res.json(booking);
         vals.push(id, ownerId);
         const { rows } = await pool.query(

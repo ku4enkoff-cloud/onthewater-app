@@ -32,6 +32,7 @@ export function parsePriceTierEntries(boat) {
     .map((t) => ({
       duration: Number(t?.duration) || 0,
       price: Number(t?.price) || 0,
+      price_weekend: t?.price_weekend,
     }))
     .filter((t) => t.duration > 0 && t.price > 0)
 }
@@ -66,6 +67,40 @@ export function buildBookingDurationTiers(boat) {
   if (hasMinOnServer) return entries
   const headPrice = minPrice > 0 ? minPrice : baseHour
   return [{ duration: minDuration, price: headPrice }, ...entries].sort((a, b) => a.duration - b.duration)
+}
+
+function isWeekendDateKey(dateKey) {
+  const raw = String(dateKey || '').trim()
+  const m = raw.match(/^(\d{4})-(\d{2})-(\d{2})/)
+  if (!m) return false
+  const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 12))
+  const day = d.getUTCDay()
+  return day === 0 || day === 6
+}
+
+function weekendAdjustedPrice(boat, weekdayPrice, duration) {
+  const tiers = parsePriceTierEntries(boat)
+  const tier = tiers.find((t) => t.duration === duration)
+  const tierWeekend = Number(tier?.price_weekend)
+  if (Number.isFinite(tierWeekend) && tierWeekend > 0) return Math.round(tierWeekend)
+  const withWeekend = tiers.find((t) => Number(t.price_weekend) > 0 && t.price > 0)
+  if (withWeekend) return Math.round(weekdayPrice * (Number(withWeekend.price_weekend) / withWeekend.price))
+  const weekendBase = Number(boat?.price_weekend)
+  const base = Number(boat?.price_per_hour) || 0
+  if (Number.isFinite(weekendBase) && weekendBase > 0 && base > 0) {
+    return Math.round(weekdayPrice * (weekendBase / base))
+  }
+  return weekdayPrice
+}
+
+/** Цена выбранной длительности; в субботу и воскресенье — weekend, если он задан. */
+export function getBookingPriceForDate(boat, dateKey, duration) {
+  const d = Number(duration) || getEffectiveMinDurationMinutes(boat)
+  const tiers = buildBookingDurationTiers(boat)
+  const tier = tiers.find((t) => t.duration === d)
+  const weekday = tier ? tier.price : getMinDurationPrice(boat)
+  if (!isWeekendDateKey(dateKey)) return weekday
+  return weekendAdjustedPrice(boat, weekday, d)
 }
 
 export function getMinDurationPrice(boat) {

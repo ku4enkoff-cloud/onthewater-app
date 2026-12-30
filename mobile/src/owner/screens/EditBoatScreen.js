@@ -10,7 +10,7 @@ import {
     ChevronLeft, ChevronRight, ChevronDown, FileText, AlignLeft, ShieldCheck, Camera, X, Trash2,
     Ship, MapPin, Clock, Users, Wrench, ImageIcon, Check, Plus, XCircle, Anchor, Waves, Banknote, Film,
 } from 'lucide-react-native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { getStoredToken } from '../../shared/auth/sessionStorage';
 import { theme } from '../../shared/theme';
 import { api } from '../../shared/infrastructure/api';
 import { API_BASE, getPhotoUrl } from '../../shared/infrastructure/config';
@@ -547,7 +547,7 @@ export default function EditBoatScreen({ route, navigation }) {
                 payload.append('videos', { uri: clean, type, name: `video_${i}.${ext}` });
             });
 
-            const token = await AsyncStorage.getItem('@token');
+            const token = await getStoredToken();
             const ctrl = new AbortController();
             const timeout = setTimeout(() => ctrl.abort(), 90000);
             const res = await fetch(`${API_BASE}/boats/${boatId}`, {

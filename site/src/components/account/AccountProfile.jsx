@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { changePassword, deleteMyAccount, updateProfile } from '../../api/auth'
 
-export default function AccountProfile({ token, user, setCurrentUser, logout }) {
+export default function AccountProfile({ token, user, setCurrentUser, logout, replaceToken }) {
   const [form, setForm] = useState({ first_name: '', last_name: '', phone: '' })
   const [saving, setSaving] = useState(false)
   const [msg, setMsg] = useState('')
@@ -42,7 +42,8 @@ export default function AccountProfile({ token, user, setCurrentUser, logout }) 
     try {
       setPwdSaving(true)
       setPwdMsg('')
-      await changePassword(token, pwd)
+      const result = await changePassword(token, pwd)
+      if (result?.token) replaceToken?.(result.token)
       setPwd({ current_password: '', new_password: '' })
       setPwdMsg('Пароль изменён')
     } catch (err) {

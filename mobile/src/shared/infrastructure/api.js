@@ -1,11 +1,11 @@
 import axios from 'axios';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { API_BASE } from './config';
+import { getStoredToken } from '../auth/sessionStorage';
 
 export const api = axios.create({ baseURL: API_BASE, timeout: 10000 });
 
 api.interceptors.request.use(async (config) => {
-    const token = await AsyncStorage.getItem('@token');
+    const token = await getStoredToken();
     if (token) config.headers.Authorization = `Bearer ${token}`;
     // FormData: не задавать Content-Type — клиент сам подставит multipart/form-data с boundary
     if (config.data && typeof FormData !== 'undefined' && config.data instanceof FormData) {

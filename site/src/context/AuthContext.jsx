@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { fetchMe, loginAuth } from '../api/auth'
+import { API_BASE } from '../config'
 
 const TOKEN_KEY = 'boatrent_site_token'
 
@@ -66,18 +67,32 @@ export function AuthProvider({ children }) {
   }, [])
 
   const logout = useCallback(() => {
+    const current = localStorage.getItem(TOKEN_KEY) || ''
     localStorage.removeItem(TOKEN_KEY)
     setToken('')
     setUser(null)
+    if (!current) return
+    fetch(`${API_BASE || ''}/auth/logout`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${current}` },
+      credentials: 'omit',
+    }).catch(() => {})
   }, [])
 
   const setCurrentUser = useCallback((nextUser) => {
     setUser(nextUser || null)
   }, [])
 
+  const replaceToken = useCallback((nextToken) => {
+    const value = String(nextToken || '')
+    if (!value) return
+    localStorage.setItem(TOKEN_KEY, value)
+    setToken(value)
+  }, [])
+
   const value = useMemo(
-    () => ({ token, user, loading, login, logout, setCurrentUser }),
-    [token, user, loading, login, logout, setCurrentUser],
+    () => ({ token, user, loading, login, logout, setCurrentUser, replaceToken }),
+    [token, user, loading, login, logout, setCurrentUser, replaceToken],
   )
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

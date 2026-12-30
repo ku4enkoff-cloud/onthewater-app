@@ -286,11 +286,13 @@ router.post('/:id/messages', authenticate, async (req, res, next) => {
         const { rows: chatRows } = await pool.query('SELECT * FROM chats WHERE id = $1', [chatId]);
         if (chatRows.length === 0) return res.status(404).json({ error: 'Not found' });
         const chat = chatRows[0];
-        const uid = req.user.id;
-        if (uid !== chat.owner_id && uid !== chat.user_id) {
+        const uid = parseInt(req.user.id, 10);
+        const ownerId = parseInt(chat.owner_id, 10);
+        const clientId = parseInt(chat.user_id, 10);
+        if (uid !== ownerId && uid !== clientId) {
             return res.status(403).json({ error: 'Нет доступа к чату' });
         }
-        const otherId = uid === chat.owner_id ? chat.user_id : chat.owner_id;
+        const otherId = uid === ownerId ? clientId : ownerId;
         if (await isBlockedBetween(uid, otherId)) {
             return res.status(403).json({ error: 'Общение с этим пользователем недоступно' });
         }
@@ -299,7 +301,7 @@ router.post('/:id/messages', authenticate, async (req, res, next) => {
         if (!validation.ok) {
             return res.status(400).json({ error: validation.error });
         }
-        const sender = req.user.role === 'owner' ? 'owner' : 'me';
+        const sender = uid === ownerId ? 'owner' : 'me';
         const isOwn = sender === 'me';
         const recipientId = sender === 'owner' ? chat.user_id : chat.owner_id;
         const senderName = req.user.name || req.user.first_name || req.user.email || (sender === 'owner' ? chat.owner_name : chat.user_name) || 'Сообщение';

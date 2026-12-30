@@ -9,6 +9,7 @@ const { authLimiter } = require('../middleware/rateLimiter');
 const { registerSchema, loginSchema, requestPasswordResetSchema, resetPasswordSchema } = require('../schemas');
 const { generateToken } = require('../utils/jwt');
 const { authenticate } = require('../middleware/auth');
+const { adminCookieHeader } = require('../utils/adminCookie');
 const { sendPush } = require('../utils/push');
 const { sendVerificationEmail, sendPasswordResetEmail } = require('../services/email');
 
@@ -39,7 +40,7 @@ router.post('/register', authLimiter, validate(registerSchema), async (req, res,
             const existCheck = await client.query('SELECT id FROM users WHERE email = $1 OR phone = $2', [email, phone]);
             if (existCheck.rows.length > 0) {
                 await client.query('ROLLBACK');
-                return res.status(409).json({ error: 'Пользователь с таким email или телефоном уже существует' });
+                return res.status(409).json({ error: 'Не удалось зарегистрироваться с этими данными' });
             }
 
             const salt = await bcrypt.genSalt(10);
@@ -82,7 +83,7 @@ router.post('/register', authLimiter, validate(registerSchema), async (req, res,
                 });
             }
 
-            const token = generateToken({ id: user.id, role: user.role });
+            const token = generateToken({ id: user.id, role: user.role, tv: 0 });
             await client.query('COMMIT');
 
             res.status(201).json({
@@ -210,7 +211,10 @@ router.post('/reset-password', validate(resetPasswordSchema), async (req, res, n
         const salt = await bcrypt.genSalt(10);
         const hash = await bcrypt.hash(newPass, salt);
 
-        await pool.query('UPDATE users SET password_hash = $1 WHERE id = $2', [hash, userId]);
+        await pool.query(
+            'UPDATE users SET password_hash = $1, token_version = COALESCE(token_version, 0) + 1 WHERE id = $2',
+            [hash, userId]
+        );
         await pool.query('UPDATE password_reset_tokens SET used = TRUE WHERE token = $1', [resetToken]);
 
         res.json({ message: 'Пароль успешно обновлён' });
@@ -226,7 +230,8 @@ router.post('/login', authLimiter, validate(loginSchema), async (req, res, next)
     try {
         const result = await pool.query(
             `SELECT id, email, password_hash, name, role, first_name, last_name, phone, email_verified,
-                    email_verify_token, email_verify_expires_at, avatar, terms_accepted_at, suspended_at
+                    email_verify_token, email_verify_expires_at, avatar, terms_accepted_at, suspended_at,
+                    COALESCE(token_version, 0) AS token_version
              FROM users WHERE email = $1 OR phone = $1`,
             [loginValue]
         );
@@ -266,11 +271,21 @@ router.post('/login', authLimiter, validate(loginSchema), async (req, res, next)
             });
         }
 
-        const token = generateToken({ id: user.id, role: user.role });
+        const isAdmin = user.role === 'admin';
+        const token = generateToken(
+            { id: user.id, role: user.role, tv: Number(user.token_version) || 0 },
+            isAdmin ? '12h' : undefined
+        );
         delete user.password_hash;
         delete user.email_verify_token;
         delete user.email_verify_expires_at;
         delete user.suspended_at;
+        delete user.token_version;
+
+        if (isAdmin && String(req.body?.client || '') === 'admin') {
+            res.setHeader('Set-Cookie', adminCookieHeader(token));
+            return res.json({ user });
+        }
 
         res.json({ token, user });
     } catch (err) {
@@ -295,9 +310,24 @@ router.post('/accept-terms', authenticate, async (req, res, next) => {
     }
 });
 
-router.get('/me', authenticate, (req, res) => {
-    res.json(req.user);
+router.post('/logout', authenticate, async (req, res, next) => {
+    try {
+        await pool.query(
+            'UPDATE users SET token_version = COALESCE(token_version, 0) + 1 WHERE id = $1',
+            [req.user.id]
+        );
+        if (req.user.role === 'admin') {
+            res.setHeader('Set-Cookie', adminCookieHeader('', { clear: true }));
+        }
+        res.json({ ok: true });
+    } catch (err) {
+        next(err);
+    }
 });
+
+router.get('/me', authenticate, (req, res) => {
+    const { token_version, ...safe } = req.user;
+    res.json(safe);});
 
 router.get('/notification-settings', authenticate, async (req, res, next) => {
     try {
@@ -561,8 +591,22 @@ router.patch('/password', authenticate, async (req, res, next) => {
         if (!isMatch) return res.status(400).json({ error: 'Неверный текущий пароль' });
         if (new_password.length < 3) return res.status(400).json({ error: 'Новый пароль слишком короткий' });
         const hash = await bcrypt.hash(new_password, 10);
-        await pool.query('UPDATE users SET password_hash = $1 WHERE id = $2', [hash, req.user.id]);
-        res.json({ success: true });
+        const { rows: updated } = await pool.query(
+            `UPDATE users
+             SET password_hash = $1, token_version = COALESCE(token_version, 0) + 1
+             WHERE id = $2
+             RETURNING id, role, COALESCE(token_version, 0) AS token_version`,
+            [hash, req.user.id]
+        );
+        const next = updated[0];
+        const token = generateToken(
+            { id: next.id, role: next.role, tv: Number(next.token_version) || 0 },
+            next.role === 'admin' ? '12h' : undefined
+        );
+        if (next.role === 'admin') {
+            res.setHeader('Set-Cookie', adminCookieHeader(token));
+        }
+        res.json({ success: true, token: next.role === 'admin' ? undefined : token });
     } catch (err) {
         next(err);
     }

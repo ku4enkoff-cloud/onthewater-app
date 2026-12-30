@@ -7,7 +7,7 @@ import {
     User, Bell, Settings, Plus, ChevronRight,
 } from 'lucide-react-native';
 import * as ImagePicker from 'expo-image-picker';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { getStoredToken } from '../../shared/auth/sessionStorage';
 import { AuthContext } from '../../shared/context/AuthContext';
 import { API_BASE, getPhotoUrl } from '../../shared/infrastructure/config';
 import { theme } from '../../shared/theme';
@@ -49,7 +49,7 @@ export default function OwnerAccountScreen({ navigation }) {
                 const uri = result.assets[0].uri;
                 const formData = new FormData();
                 formData.append('avatar', { uri, type: 'image/jpeg', name: 'avatar.jpg' });
-                const token = await AsyncStorage.getItem('@token');
+                const token = await getStoredToken();
                 const res = await fetch(`${API_BASE}/auth/avatar`, {
                     method: 'POST',
                     headers: { Authorization: `Bearer ${token || ''}` },

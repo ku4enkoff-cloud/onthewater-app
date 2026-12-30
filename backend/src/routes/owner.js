@@ -1,6 +1,7 @@
 const express = require('express');
 const { pool } = require('../db');
-const { authenticate } = require('../middleware/auth');
+const { authenticate, requireRole } = require('../middleware/auth');
+const { computeBookingPrice } = require('../utils/bookingPrice');
 const { sendPush } = require('../utils/push');
 const { attachLastMessageMeta } = require('../utils/chatFormat');
 const { sendBookingStatusEmail } = require('../services/email');
@@ -8,6 +9,7 @@ const { getBlockedUserIdsFor } = require('../utils/moderationHelpers');
 const { emitToUser } = require('../realtime');
 
 const router = express.Router();
+router.use(authenticate, requireRole(['owner']));
 
 async function sendBookingPushToClient(userId, title, body, bookingId) {
     emitToUser(userId, 'booking:updated', { booking_id: bookingId, title, body });
@@ -147,7 +149,7 @@ function getBoatPhoto(boat) {
 router.post('/bookings', authenticate, async (req, res, next) => {
     try {
         const ownerId = parseInt(req.user.id, 10);
-        const { boat_id, user_id, start_at, hours, passengers, captain, total_price, status } = req.body || {};
+        const { boat_id, user_id, start_at, hours, passengers, captain, status } = req.body || {};
 
         const boatId = parseInt(boat_id, 10);
         const clientUserId = parseInt(user_id, 10);
@@ -169,18 +171,19 @@ router.post('/bookings', authenticate, async (req, res, next) => {
         const captainBool =
             captain === true || captain === 'true' || captain === 1 || captain === '1';
         const passengersInt = Number.isFinite(Number(passengers)) ? parseInt(passengers, 10) : 1;
-        const totalPriceInt = Number.isFinite(Number(total_price)) ? parseInt(total_price, 10) : 0;
-
         const bookingStatus = status === 'pending' || status === 'confirmed' ? status : 'confirmed';
 
         // Проверяем, что катер принадлежит текущему владельцу
         const { rows: boatRows } = await pool.query(
-            'SELECT id, owner_id, title, photos FROM boats WHERE id = $1 LIMIT 1',
+            'SELECT * FROM boats WHERE id = $1 LIMIT 1',
             [boatId]
         );
         if (boatRows.length === 0) return res.status(404).json({ error: 'Катер не найден' });
         const boat = boatRows[0];
         if (Number(boat.owner_id) !== Number(ownerId)) return res.status(403).json({ error: 'Нет прав на этот катер' });
+        const priced = computeBookingPrice(boat, startIso, durationMinutes);
+        if (!priced.ok) return res.status(400).json({ error: priced.error });
+        const totalPriceInt = priced.price;
 
         // Конфликты по времени (пересечение интервалов) среди pending/confirmed
         const { rows: conflictRows } = await pool.query(
@@ -634,9 +637,9 @@ router.get('/clients/lookup', authenticate, async (req, res, next) => {
             });
         }
 
-        // 2) Если в owner_clients не нашли — ищем в общей базе `users` (как было раньше)
+        // 2) В общей базе ищем только точное совпадение и не отдаём чужие email/телефон.
         const { rows } = await pool.query(
-            `SELECT id, name, first_name, last_name, phone, email
+            `SELECT id, name, first_name, last_name
              FROM users
              WHERE ($1::text IS NOT NULL AND regexp_replace(REGEXP_REPLACE(COALESCE(phone, ''), '\\D', '', 'g'), '^8', '7') =
                         regexp_replace(REGEXP_REPLACE($1, '\\D', '', 'g'), '^8', '7'))
@@ -658,14 +661,13 @@ router.get('/clients/lookup', authenticate, async (req, res, next) => {
                 .join(' ')
                 .trim() ||
             (u.name && String(u.name).trim()) ||
-            u.email ||
             null;
 
         res.json({
             id: u.id,
             name: fullName,
-            phone: u.phone,
-            email: u.email,
+            phone: null,
+            email: null,
         });
     } catch (err) {
         next(err);
@@ -895,7 +897,16 @@ router.patch('/bookings/:id', authenticate, async (req, res, next) => {
         const vals = [];
         let idx = 1;
         if (start_at != null) { updates.push(`start_at = $${idx++}`); vals.push(start_at); }
-        if (hours != null) { updates.push(`hours = $${idx++}`); vals.push(hours); }
+        const nextStart = start_at != null ? start_at : booking.start_at;
+        const nextHours = hours != null ? normalizeDurationToMinutes(hours) : booking.hours;
+        if (hours != null) { updates.push(`hours = $${idx++}`); vals.push(nextHours); }
+        if (start_at != null || hours != null) {
+            const { rows: boatRows } = await pool.query('SELECT * FROM boats WHERE id = $1', [booking.boat_id]);
+            const priced = computeBookingPrice(boatRows[0] || {}, nextStart, nextHours);
+            if (!priced.ok) return res.status(400).json({ error: priced.error });
+            updates.push(`total_price = $${idx++}`);
+            vals.push(priced.price);
+        }
         if (updates.length === 0) return res.json(booking);
         vals.push(id, ownerId);
         const { rows } = await pool.query(

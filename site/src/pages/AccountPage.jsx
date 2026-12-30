@@ -35,7 +35,7 @@ const TAB_IDS = new Set(MENU.map((m) => m.id))
 
 export default function AccountPage() {
   useNoIndexSeo('Личный кабинет | ONTHEWATER')
-  const { user, token, logout, setCurrentUser } = useAuth()
+  const { user, token, logout, setCurrentUser, replaceToken } = useAuth()
   const { favoriteBoats } = useFavorites()
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
@@ -256,7 +256,7 @@ export default function AccountPage() {
           ) : null}
           {tab === 'notifications' ? <AccountNotifications token={token} email={user?.email} /> : null}
           {tab === 'account' ? (
-            <AccountProfile token={token} user={user} setCurrentUser={setCurrentUser} logout={logout} />
+            <AccountProfile token={token} user={user} setCurrentUser={setCurrentUser} logout={logout} replaceToken={replaceToken} />
           ) : null}
           {tab === 'help' ? <AccountHelp /> : null}
         </main>

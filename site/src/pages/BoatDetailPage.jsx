@@ -10,6 +10,7 @@ import {
   formatCardLocation,
   formatPriceRu,
   getEffectiveMinDurationMinutes,
+  getBookingPriceForDate,
   getMinDurationPrice,
   minDurationLabel,
 } from '../boatUtils'
@@ -422,10 +423,8 @@ export default function BoatDetailPage() {
   const selectedTierPrice = useMemo(() => {
     if (!boat) return 0
     const d = Number(bookDuration) || getEffectiveMinDurationMinutes(boat)
-    const t = tiers.find((x) => x.duration === d)
-    if (t) return t.price
-    return getMinDurationPrice(boat)
-  }, [boat, bookDuration, tiers])
+    return getBookingPriceForDate(boat, bookDate, d)
+  }, [boat, bookDuration, bookDate, tiers])
 
   const submitBookingRequest = useCallback(async () => {
     if (!boat || !resolvedId || !bookStartTime || bookingSubmitting) return
@@ -619,9 +618,13 @@ export default function BoatDetailPage() {
   const nextPhoto = () => setPhotoIndex((i) => (i >= photos.length - 1 ? 0 : i + 1))
 
   const durationOptions =
-    tiers.length > 0
+    (tiers.length > 0
       ? tiers
       : [{ duration: getEffectiveMinDurationMinutes(boat), price: getMinDurationPrice(boat) }]
+    ).map((tier) => ({
+      ...tier,
+      price: getBookingPriceForDate(boat, bookDate, tier.duration),
+    }))
   const bookingTierRows =
     bookingTiersExpanded || durationOptions.length <= BOOKING_TIERS_PREVIEW
       ? durationOptions

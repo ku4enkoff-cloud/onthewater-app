@@ -76,6 +76,9 @@ export const AuthProvider = ({ children }) => {
     };
 
     const logout = async () => {
+        try {
+            await api.post('/auth/logout');
+        } catch (_) {}
         await clearSession();
         setUser(null);
     };

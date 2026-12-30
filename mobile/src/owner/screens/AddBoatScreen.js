@@ -5,7 +5,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ChevronLeft, FileText, AlignLeft, ShieldCheck, Check, Anchor, XCircle, Banknote } from 'lucide-react-native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { getStoredToken } from '../../shared/auth/sessionStorage';
 import { theme } from '../../shared/theme';
 import { api } from '../../shared/infrastructure/api';
 import { API_BASE } from '../../shared/infrastructure/config';
@@ -192,7 +192,7 @@ export default function AddBoatScreen({ navigation, route }) {
             }
 
             // Используем fetch вместо axios — лучше обрабатывает multipart на React Native
-            const token = await AsyncStorage.getItem('@token');
+            const token = await getStoredToken();
             const ctrl = new AbortController();
             const timeout = setTimeout(() => ctrl.abort(), 90000);
             const res = await fetch(`${API_BASE}/boats`, {

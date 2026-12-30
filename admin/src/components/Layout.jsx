@@ -6,8 +6,8 @@ import styles from './Layout.module.css';
 export default function Layout() {
   const navigate = useNavigate();
 
-  const handleLogout = () => {
-    logout();
+  const handleLogout = async () => {
+    await logout();
     navigate('/');
   };
 

@@ -111,6 +111,9 @@ export const AuthProvider = ({ children }) => {
         try {
             await api.post('/auth/push-token', { push_token: '' });
         } catch (_) {}
+        try {
+            await api.post('/auth/logout');
+        } catch (_) {}
         await clearSession();
         setUser(null);
     };

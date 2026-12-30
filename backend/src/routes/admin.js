@@ -525,6 +525,7 @@ router.patch('/users/:id', async (req, res, next) => {
             if (new_password.length < 3) return res.status(400).json({ error: 'Пароль минимум 3 символа' });
             const hash = await bcrypt.hash(new_password, 10);
             sets.push(`password_hash = $${idx++}`);
+            sets.push(`token_version = COALESCE(token_version, 0) + 1`);
             vals.push(hash);
         }
 
@@ -679,7 +680,7 @@ router.patch('/ugc-reports/:id', async (req, res, next) => {
         const report = rows[0];
         if (suspendUser && report.reported_user_id) {
             await pool.query(
-                `UPDATE users SET suspended_at = COALESCE(suspended_at, NOW()) WHERE id = $1`,
+                `UPDATE users SET suspended_at = COALESCE(suspended_at, NOW()), token_version = COALESCE(token_version, 0) + 1 WHERE id = $1`,
                 [report.reported_user_id]
             ).catch((e) => {
                 if (e.code !== '42703') throw e;

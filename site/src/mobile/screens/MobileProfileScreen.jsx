@@ -27,7 +27,7 @@ import UnauthorizedCard from '../components/UnauthorizedCard.jsx'
 
 export default function MobileProfileScreen() {
   useNoIndexSeo('Профиль | ONTHEWATER')
-  const { user, token, logout, setCurrentUser } = useAuth()
+  const { user, token, logout, setCurrentUser, replaceToken } = useAuth()
   const { favoriteBoats } = useFavorites()
   const navigate = useNavigate()
   const [completedTrips, setCompletedTrips] = useState(0)
@@ -245,7 +245,8 @@ export default function MobileProfileScreen() {
                   onClick={async () => {
                     setMsg('')
                     try {
-                      await changePassword(token, passwordForm)
+                      const result = await changePassword(token, passwordForm)
+                      if (result?.token) replaceToken(result.token)
                       setPasswordForm({ current_password: '', new_password: '' })
                       setMsg('Пароль изменён')
                     } catch (err) {

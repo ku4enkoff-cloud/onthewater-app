@@ -353,6 +353,7 @@ async function migrate() {
 
         await client.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS terms_accepted_at TIMESTAMPTZ`).catch(() => {});
         await client.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS suspended_at TIMESTAMPTZ`).catch(() => {});
+        await client.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS token_version INT NOT NULL DEFAULT 0`).catch(() => {});
 
         await client.query(`
             CREATE TABLE IF NOT EXISTS user_blocks (

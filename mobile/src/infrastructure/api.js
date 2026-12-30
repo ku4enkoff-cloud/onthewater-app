@@ -1,6 +1,6 @@
 import axios from 'axios';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { API_BASE } from './config';
+import { getStoredToken } from '../shared/auth/sessionStorage';
 
 export const api = axios.create({
     baseURL: API_BASE,
@@ -8,7 +8,7 @@ export const api = axios.create({
 });
 
 api.interceptors.request.use(async (config) => {
-    const token = await AsyncStorage.getItem('@token');
+    const token = await getStoredToken();
     if (token) {
         config.headers.Authorization = `Bearer ${token}`;
     }

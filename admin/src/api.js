@@ -2,12 +2,12 @@ import axios from 'axios';
 
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL || '/api',
-  headers: { 'Content-Type': 'application/json' },
+  headers: { 'Content-Type': 'application/json', 'X-OTW-Admin': '1' },
+  withCredentials: true,
 });
 
 api.interceptors.request.use((config) => {
-  const token = localStorage.getItem('admin_token');
-  if (token) config.headers.Authorization = `Bearer ${token}`;
+  config.headers['X-OTW-Admin'] = '1';
   // FormData: не задавать Content-Type — браузер подставит multipart/form-data с boundary
   if (config.data instanceof FormData) {
     delete config.headers['Content-Type'];
@@ -20,6 +20,8 @@ api.interceptors.response.use(
   (r) => r,
   (err) => {
     if (err.response?.status === 401) {
+      sessionStorage.removeItem('admin_session');
+      sessionStorage.removeItem('admin_user');
       localStorage.removeItem('admin_token');
       localStorage.removeItem('admin_user');
       window.location.href = '/';
@@ -31,23 +33,32 @@ api.interceptors.response.use(
 export default api;
 
 export function getToken() {
-  return localStorage.getItem('admin_token');
+  return sessionStorage.getItem('admin_session') === '1' ? 'cookie' : null;
 }
 
 export function getUser() {
   try {
-    return JSON.parse(localStorage.getItem('admin_user') || 'null');
+    return JSON.parse(sessionStorage.getItem('admin_user') || 'null');
   } catch {
     return null;
   }
 }
 
-export function setAuth(token, user) {
-  localStorage.setItem('admin_token', token);
-  localStorage.setItem('admin_user', JSON.stringify(user));
+export function setAuth(_token, user) {
+  localStorage.removeItem('admin_token');
+  localStorage.removeItem('admin_user');
+  sessionStorage.setItem('admin_session', '1');
+  sessionStorage.setItem('admin_user', JSON.stringify(user));
 }
 
-export function logout() {
+export async function logout() {
+  try {
+    await api.post('/auth/logout');
+  } catch {
+    /* cookie could already be invalid */
+  }
+  sessionStorage.removeItem('admin_session');
+  sessionStorage.removeItem('admin_user');
   localStorage.removeItem('admin_token');
   localStorage.removeItem('admin_user');
 }
