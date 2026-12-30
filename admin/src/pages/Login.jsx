@@ -57,7 +57,6 @@ export default function Login() {
             {loading ? 'Вход…' : 'Войти'}
           </button>
         </form>
-        <p className={styles.hint}>Тестовый аккаунт: admin@test.ru / 123</p>
       </div>
     </div>
   );
